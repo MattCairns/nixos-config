@@ -1,4 +1,4 @@
-_: let
+{osConfig, ...}: let
   lock-false = {
     Value = false;
     Status = "locked";
@@ -7,13 +7,22 @@ _: let
     Value = true;
     Status = "locked";
   };
-  searchEngines = {
-    "SearXNG" = {
-      urls = [{template = "http://192.168.1.10:8129/search?q={searchTerms}";}];
-      icon = "https://nixos.wiki/favicon.png";
-      updateInterval = 24 * 60 * 60 * 1000; # every day
+  useTailscaleSearch = osConfig.networking.hostName == "framework";
+  searxngUrl =
+    if useTailscaleSearch
+    then "https://nas.alligator-beaver.ts.net/searxng"
+    else "http://192.168.1.10:8129";
+  search = {
+    default =
+      if useTailscaleSearch
+      then "SearXNG"
+      else null;
+    engines.SearXNG = {
+      urls = [{template = "${searxngUrl}/search?q={searchTerms}";}];
+      icon = "${searxngUrl}/static/themes/simple/img/favicon.png";
       definedAliases = ["@searx"];
     };
+    force = true;
   };
 in {
   programs = {
@@ -104,19 +113,13 @@ in {
           id = 0;
           name = "home";
           isDefault = true;
-          search = {
-            engines = searchEngines;
-            force = true;
-          };
+          inherit search;
         };
         work = {
           id = 1;
           name = "work";
           isDefault = false;
-          search = {
-            engines = searchEngines;
-            force = true;
-          };
+          inherit search;
         };
       };
     };
