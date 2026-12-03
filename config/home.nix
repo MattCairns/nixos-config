@@ -22,6 +22,38 @@
   slackWithWorkBrowser = pkgs.writeShellScriptBin "slack" ''
     exec env PATH="${slackBrowser}/bin:$PATH" ${pkgs.slack}/bin/slack "$@"
   '';
+  hyprwhsprSettings = {
+    model = "large-v3-turbo";
+    whisper_prompt_en = "Transcribe with proper capitalization, including sentence beginnings, proper nouns, titles, and standard English capitalization rules. Vocabulary: Horizon, Verdin, Khadas.";
+    word_overrides = {
+      caddis = "khadas";
+      candace = "khadas";
+      verdant = "verdin";
+      verdon = "verdin";
+      virgin = "verdin";
+    };
+  };
+  mergeHyprwhsprSettings = pkgs.writeShellScript "merge-hyprwhspr-settings" ''
+    set -euo pipefail
+    export PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.jq]}
+
+    settings="$1"
+    mkdir -p -- "$(dirname -- "$settings")"
+    updated=$(mktemp -- "$settings.XXXXXX")
+    trap 'rm -f -- "$updated"' EXIT
+
+    if [ -e "$settings" ]; then
+      cat -- "$settings"
+    else
+      printf '{}\n'
+    fi | jq -e --argjson managed ${lib.escapeShellArg (builtins.toJSON hyprwhsprSettings)} '
+      .word_overrides //= {"hyper whisper": "hyprwhspr"} | . * $managed
+    ' > "$updated"
+
+    if ! cmp -s -- "$settings" "$updated"; then
+      mv -T -- "$updated" "$settings"
+    fi
+  '';
 in {
   imports = [
     ../modules
@@ -36,6 +68,11 @@ in {
   home.activation.homeAssistantCodex = lib.hm.dag.entryAfter ["writeBoundary"] ''
     run ${codex}/bin/codex mcp remove homeAssistant >/dev/null 2>&1 || true
     run ${codex}/bin/codex mcp add homeAssistant -- ${homeAssistantMcp}
+  '';
+
+  # hyprwhspr keeps its config writable for app and CLI settings.
+  home.activation.hyprwhsprSettings = lib.hm.dag.entryAfter ["linkGeneration"] ''
+    run ${mergeHyprwhsprSettings} ${lib.escapeShellArg "${config.xdg.configHome}/hyprwhspr/config.json"}
   '';
 
   sops = {
@@ -84,6 +121,10 @@ in {
   xdg = {
     enable = true;
     cacheHome = "${config.home.homeDirectory}/.local/cache";
+    dataFile."pywhispercpp/models/ggml-large-v3-turbo.bin".source = pkgs.fetchurl {
+      url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin";
+      hash = "sha256-H8cPd0046xaZk6w5Huo1fvR8iHV+9y7llDh5t+jivGk=";
+    };
     configFile."wallpapers".source = ../assets/wallpapers;
     configFile."bin".source = ../scripts/bin;
     configFile."tuicr/config.toml".text = ''
