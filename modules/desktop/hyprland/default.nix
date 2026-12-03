@@ -79,13 +79,18 @@
     exec_on "$ws_terminal" "ghostty -e ${config.xdg.configHome}/bin/ta"
   '';
 
-  # Manual and pre-sleep locks require the password immediately (grace = 0 in
-  # hyprlock's config); only the idle-timeout lock gets a grace period.
-  lockCmd = "${pkgs.procps}/bin/pidof hyprlock || hyprlock";
-  idleLockCmd = "${pkgs.procps}/bin/pidof hyprlock || hyprlock --grace 5";
+  # Manual and pre-sleep locks require the password immediately (hyprlock's
+  # default grace is 0); only the idle-timeout lock gets a grace period.
+  # hyprlock leaks fds on every output re-add; raise the soft nofile limit so a
+  # flapping monitor can't exhaust it and wedge auth.
+  lockCmd = "${pkgs.procps}/bin/pidof hyprlock || { ulimit -Sn \"$(ulimit -Hn)\"; hyprlock; }";
+  idleLockCmd = "${pkgs.procps}/bin/pidof hyprlock || { ulimit -Sn \"$(ulimit -Hn)\"; hyprlock --grace 5; }";
   brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl";
+  redpmsCount = "\${XDG_RUNTIME_DIR}/hypr-redpms-count";
   # Usage: hypr-dpms on|off
   dpms = pkgs.writeShellScript "hypr-dpms" ''
+    # Waking up starts a fresh idle period for redpmsIfIdle's rate limit.
+    [ "$1" = on ] && rm -f "${redpmsCount}"
     exec ${pkgs.hyprland}/bin/hyprctl dispatch "hl.dsp.dpms({ action = \"$1\" })"
   '';
   dpmsOffCmd = "${dpms} off";
@@ -107,10 +112,17 @@
   # The PA278QV drops off DisplayPort when put into DPMS off and then reconnects;
   # Hyprland lights up re-added monitors, so it never stays dark. If any other
   # monitor is still DPMS-off, we're idle-blanked: turn displays off again.
+  # Re-blanking makes the monitor drop again, which re-triggers this, so cap it
+  # at 3 per idle period (the counter resets on `hypr-dpms on` or after 10 min);
+  # an endless flap leaks fds in hyprlock and wedges the lock screen.
   redpmsIfIdle = pkgs.writeShellScript "hypr-redpms-if-idle" ''
+    f="${redpmsCount}"
+    [ -n "$(find "$f" -mmin +10 2>/dev/null)" ] && rm -f "$f"
+    n=$(cat "$f" 2>/dev/null || echo 0)
+    [ "$n" -ge 3 ] && exit 0
     sleep 2
     ${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -e 'any(.[]; .dpmsStatus == false)' >/dev/null \
-      && ${dpmsOffCmd}
+      && echo $((n + 1)) > "$f" && ${dpmsOffCmd}
   '';
 
   # Re-run the workspace router whenever a monitor is plugged or unplugged.
@@ -389,10 +401,7 @@ in {
     enable = true;
     extraConfig = ''
       general {
-          disable_loading_bar = true
           hide_cursor = false
-          grace = 0
-          no_fade_in = false
       }
 
       background {

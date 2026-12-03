@@ -47,6 +47,18 @@
     allowedUDPPorts = [47998 47999 48000 48002 48010];
   };
 
+  # Media share on nas (Unraid), as on the laptop (Games is /mnt/Media/Games).
+  # Mount the whole export: NFS mounts of an Unraid share subdirectory go stale.
+  fileSystems."/mnt/Media" = {
+    device = "192.168.1.10:/mnt/user/Media";
+    fsType = "nfs";
+    options = [
+      "rw"
+      "x-systemd.automount"
+      "noauto"
+    ];
+  };
+
   # Sunshine needs a live graphical session to capture, so log in automatically
   # (the disk is LUKS-encrypted) and force a virtual display since none is plugged in.
   services.displayManager.autoLogin = {
@@ -67,6 +79,11 @@
     kernelModules = [];
     extraModulePackages = [];
   };
+
+  # Windows lives on its own ESP on the SanDisk SATA SSD (sda1), which systemd-boot
+  # can't auto-detect. The EDK2 shell is needed to find that ESP's device handle;
+  # once known, add boot.loader.systemd-boot.windows."11".efiDeviceHandle.
+  boot.loader.systemd-boot.edk2-uefi-shell.enable = true;
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 

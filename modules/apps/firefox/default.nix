@@ -1,4 +1,8 @@
-{osConfig, ...}: let
+{
+  lib,
+  osConfig,
+  ...
+}: let
   lock-false = {
     Value = false;
     Status = "locked";
@@ -23,6 +27,14 @@
       definedAliases = ["@searx"];
     };
     force = true;
+  };
+  searxngTheme = lib.optionalAttrs useTailscaleSearch {
+    settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
+    userContent = ''
+      @-moz-document url-prefix("${searxngUrl}/") {
+        ${builtins.readFile ./searxng-mocha.css}
+      }
+    '';
   };
 in {
   programs = {
@@ -109,18 +121,22 @@ in {
           ];
       };
       profiles = {
-        home = {
-          id = 0;
-          name = "home";
-          isDefault = true;
-          inherit search;
-        };
-        work = {
-          id = 1;
-          name = "work";
-          isDefault = false;
-          inherit search;
-        };
+        home =
+          {
+            id = 0;
+            name = "home";
+            isDefault = true;
+            inherit search;
+          }
+          // searxngTheme;
+        work =
+          {
+            id = 1;
+            name = "work";
+            isDefault = false;
+            inherit search;
+          }
+          // searxngTheme;
       };
     };
   };

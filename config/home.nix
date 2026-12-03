@@ -86,6 +86,9 @@ in {
     cacheHome = "${config.home.homeDirectory}/.local/cache";
     configFile."wallpapers".source = ../assets/wallpapers;
     configFile."bin".source = ../scripts/bin;
+    configFile."tuicr/config.toml".text = ''
+      diff_watch_interval_ms = 1000
+    '';
 
     desktopEntries.slack = {
       name = "Slack";

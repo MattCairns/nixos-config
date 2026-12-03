@@ -25,15 +25,6 @@ in {
         type = "http";
         url = "https://mcp.atlassian.com/v2/mcp";
       };
-      gitlab = {
-        command = "sh";
-        args = [
-          "-c"
-          "GITLAB_TOKEN=$(cat ${
-            config.sops.secrets.gitlab-token.path
-          }) exec ${lib.getExe pkgs.glab} mcp serve"
-        ];
-      };
       homeAssistant = {
         command = "sh";
         args = [
@@ -81,6 +72,7 @@ in {
     cat >"$tmp_base" <<'EOF'
     {
       "$schema": "https://json.schemastore.org/claude-code-settings.json",
+      "editorMode": "vim",
       "env": {
         "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
         "DISABLE_TELEMETRY": "1",

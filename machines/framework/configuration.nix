@@ -1,53 +1,74 @@
 {
+  lib,
   pkgs,
   user,
   ...
-}: {
+}: let
+  # Toggle the PA278CV (by serial; the PA278QV is left alone) between this
+  # laptop and the desktop "sun" (HDMI-1, VCP 60 = x11) over DDC/CI. The
+  # laptop's own input code is remembered when leaving so it can be restored.
+  monitorToggle = pkgs.writeShellScript "monitor-toggle" ''
+    serial=LCLMQS261918
+    dir="''${XDG_RUNTIME_DIR:-/tmp}"
+    state="$dir/monitor-toggle-laptop-input"
+    busfile="$dir/monitor-toggle-bus"
+    # --sn makes every call probe all I2C buses (seconds). Find the bus once,
+    # cache it, and address it directly; the fast flags skip read-back and
+    # shorten ddcutil's conservative sleeps.
+    ddcutil() { ${pkgs.ddcutil}/bin/ddcutil --noverify --skip-ddc-checks --sleep-multiplier 0.1 "$@"; }
+    find_bus() {
+      ${pkgs.ddcutil}/bin/ddcutil detect --terse 2>/dev/null \
+        | ${pkgs.gawk}/bin/awk -v s="$serial" '/I2C bus:/ {b=$NF} index($0, s) {sub(".*i2c-", "", b); print b; exit}' \
+        > "$busfile"
+    }
+    ddc() { ddcutil --bus "$(cat "$busfile")" "$@"; }
+    [ -s "$busfile" ] || find_bus
+    cur=$(ddc getvcp 60 --terse 2>/dev/null | ${pkgs.gawk}/bin/awk '{print $4}')
+    if [ -z "$cur" ]; then # cached bus went stale (re-enumerated); redo once
+      find_bus
+      cur=$(ddc getvcp 60 --terse 2>/dev/null | ${pkgs.gawk}/bin/awk '{print $4}')
+    fi
+    if [ -n "$cur" ] && [ "$cur" != x11 ]; then
+      echo "$cur" > "$state"
+      # sun's hypridle blanks its HDMI output when idle; wake it in parallel
+      # with the switch rather than ahead of it.
+      ${pkgs.openssh}/bin/ssh -o BatchMode=yes -o ConnectTimeout=3 sun bash -s <<'EOF' &
+    export XDG_RUNTIME_DIR=/run/user/1000
+    export HYPRLAND_INSTANCE_SIGNATURE=$(ls /run/user/1000/hypr | head -1)
+    hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
+    EOF
+      ddc setvcp 60 x11
+      wait
+    else
+      ddc setvcp 60 "$(cat "$state" 2>/dev/null || echo x0f)"
+    fi
+  '';
+in {
   imports = [./hardware-configuration.nix];
 
+  users.groups.i2c.members = [user]; # ddcutil, see hardware.i2c below
   users.users.${user}.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC1qMj3QQYsUCzTaEzOembl/EC9uk4s9e5wWaiRUklau ha@cairns.pro"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMtxf6vcdvDoSx1IUtboLcK+EACy5H2E90apGqdHAyDe mattrcairns@gmail.com"
   ];
 
   home-manager.users.${user} = {
-    programs.opencode.settings = {
-      model = "markv/qwen3.8:27b-mtp-64k";
+    wayland.windowManager.hyprland.settings.bind = [
+      {_args = ["SUPER + M" (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("${monitorToggle}")'')];}
+    ];
 
-      # markv (RTX 3090) via the ollama-forward-markv relay below.
+    programs.opencode.settings = {
+      model = "markv/qwen3.8:27b-abliterated-64k";
+
       providers.markv = {
-        name = "Ollama (markv)";
+        name = "NInfer (markv)";
         package = "@opencode/ai/providers/openai-compatible";
         settings.baseURL = "http://127.0.0.1:11435/v1";
-        # Ollama variant of qwen3.8:27b-mtp-q4_K_M with num_ctx 65536 baked in
-        # (largest context that stays 100% on the 3090; 80K spills to CPU).
-        models."qwen3.8:27b-mtp-64k" = {
-          name = "Qwen 3.8 27B MTP 64K (markv)";
-          capabilities.tools = true;
-          limit = {
-            context = 65536;
-            output = 8192;
-          };
-        };
         models."qwen3.8:27b-abliterated-64k" = {
           name = "Qwen 3.8 27B Abliterated 64K (markv)";
           capabilities.tools = true;
           limit = {
             context = 65536;
-            output = 8192;
-          };
-        };
-      };
-
-      providers.inkling-markv = {
-        name = "Inkling 2 Mini (markv)";
-        package = "@opencode/ai/providers/openai-compatible";
-        settings.baseURL = "http://100.77.5.87:11437/v1";
-        models."inkling-2-mini:iq4_NL" = {
-          name = "Inkling 2 Mini (markv)";
-          capabilities.tools = true;
-          limit = {
-            context = 32768;
             output = 8192;
           };
         };
@@ -189,7 +210,12 @@
   environment.systemPackages = [
     pkgs.fw-ectool
     pkgs.brightnessctl
+    pkgs.ddcutil
   ];
+
+  # DDC/CI control of the external monitor (ASUS PA278CV), e.g. switching its
+  # input between this laptop (DisplayPort via dock) and the desktop (HDMI).
+  hardware.i2c.enable = true;
 
   fileSystems = {
     "/mnt/appdata" = {
@@ -229,12 +255,12 @@
     };
   };
 
-  # Relay markv's Ollama (reachable here over Tailscale) to the LAN so
+  # Relay markv's NInfer (reachable here over Tailscale) to the LAN so
   # paperless-ngx on nas (192.168.1.10) can use it as an AI backend.
   # Port 11435 (not 11434) because this laptop's own local Ollama already
   # owns 11434.
   systemd.services.ollama-forward-markv = {
-    description = "Forward markv's Ollama to LAN for paperless-ngx";
+    description = "Forward markv's NInfer to LAN for paperless-ngx";
     after = ["network-online.target" "tailscaled.service"];
     wants = ["network-online.target"];
     wantedBy = ["multi-user.target"];

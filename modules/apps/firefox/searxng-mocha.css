@@ -1,0 +1,135 @@
+/*
+ * Catppuccin Mocha with mauve accent, adapted from https://raw.githubusercontent.com/catppuccin/userstyles/main/styles/searxng/catppuccin.user.less.
+ *
+ * MIT License
+ *
+ * Copyright (c) 2021 Catppuccin
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+:root {
+  color-scheme: dark !important;
+  scrollbar-color: #585b70 #181825 !important;
+  --color-base-font: #cdd6f4 !important;
+  --color-base-background: #1e1e2e !important;
+  --color-base-background-mobile: #1e1e2e !important;
+  --color-url-font: #89b4fa !important;
+  --color-url-visited-font: #b4befe !important;
+  --color-header-background: #181825 !important;
+  --color-header-border: #181825 !important;
+  --color-footer-background: #181825 !important;
+  --color-footer-border: #181825 !important;
+  --color-sidebar-border: #1e1e2e !important;
+  --color-sidebar-font: #cdd6f4 !important;
+  --color-sidebar-background: #1e1e2e !important;
+  --color-backtotop-font: #bac2de !important;
+  --color-backtotop-border: #313244 !important;
+  --color-backtotop-background: #313244 !important;
+  --color-btn-background: #cba6f7 !important;
+  --color-btn-font: #1e1e2e !important;
+  --color-show-btn-background: #cba6f7 !important;
+  --color-show-btn-font: #1e1e2e !important;
+  --color-search-border: #313244 !important;
+  --color-search-shadow: 0 2px 8px #11111b !important;
+  --color-search-background: #313244 !important;
+  --color-search-font: #cdd6f4 !important;
+  --color-search-background-hover: #cba6f7 !important;
+  --color-error: #f38ba8 !important;
+  --color-error-background: #313244 !important;
+  --color-warning: #f9e2af !important;
+  --color-warning-background: #313244 !important;
+  --color-success: #a6e3a1 !important;
+  --color-success-background: #313244 !important;
+  --color-categories-item-selected-font: #cdd6f4 !important;
+  --color-categories-item-border-selected: #cba6f7 !important;
+  --color-autocomplete-font: #bac2de !important;
+  --color-autocomplete-border: #313244 !important;
+  --color-autocomplete-shadow: 0 2px 8px #11111b !important;
+  --color-autocomplete-background: #313244 !important;
+  --color-autocomplete-background-hover: #45475a !important;
+  --color-answer-font: #cdd6f4 !important;
+  --color-answer-background: #181825 !important;
+  --color-result-background: #181825 !important;
+  --color-result-border: #1e1e2e !important;
+  --color-result-url-font: #bac2de !important;
+  --color-result-vim-selected: #313244 !important;
+  --color-result-vim-arrow: #cba6f7 !important;
+  --color-result-description-highlight-font: #cdd6f4 !important;
+  --color-result-link-font: #89b4fa !important;
+  --color-result-link-font-highlight: #89b4fa !important;
+  --color-result-link-visited-font: #b4befe !important;
+  --color-result-publishdate-font: #a6adc8 !important;
+  --color-result-engines-font: #a6adc8 !important;
+  --color-result-search-url-border: #585b70 !important;
+  --color-result-search-url-font: #cdd6f4 !important;
+  --color-result-detail-font: #cdd6f4 !important;
+  --color-result-detail-label-font: #a6adc8 !important;
+  --color-result-detail-background: #1e1e2e !important;
+  --color-result-detail-hr: #1e1e2e !important;
+  --color-result-detail-link: #89b4fa !important;
+  --color-result-detail-loader-border: rgba(255, 255, 255, 0.2) !important;
+  --color-result-detail-loader-borderleft: #11111b !important;
+  --color-result-image-span-font: #cdd6f4 !important;
+  --color-result-image-span-font-selected: #1e1e2e !important;
+  --color-result-image-background: #181825 !important;
+  --color-settings-tr-hover: #313244 !important;
+  --color-settings-engine-description-font: #cdd6f4 !important;
+  --color-settings-engine-group-background: #313244 !important;
+  --color-toolkit-badge-font: #cdd6f4 !important;
+  --color-toolkit-badge-background: #313244 !important;
+  --color-toolkit-kbd-font: #cdd6f4 !important;
+  --color-toolkit-kbd-background: #181825 !important;
+  --color-toolkit-dialog-border: #181825 !important;
+  --color-toolkit-dialog-background: #181825 !important;
+  --color-toolkit-tabs-label-border: #1e1e2e !important;
+  --color-toolkit-tabs-section-border: #1e1e2e !important;
+  --color-toolkit-select-background: #313244 !important;
+  --color-toolkit-select-border: #313244 !important;
+  --color-toolkit-select-background-hover: #45475a !important;
+  --color-toolkit-input-text-font: #cdd6f4 !important;
+  --color-toolkit-checkbox-onoff-off-background: #313244 !important;
+  --color-toolkit-checkbox-onoff-on-background: #313244 !important;
+  --color-toolkit-checkbox-onoff-on-mark-background: #a6e3a1 !important;
+  --color-toolkit-checkbox-onoff-on-mark-color: #181825 !important;
+  --color-toolkit-checkbox-onoff-off-mark-background: #f38ba8 !important;
+  --color-toolkit-checkbox-onoff-off-mark-color: #181825 !important;
+  --color-toolkit-checkbox-label-background: #1e1e2e !important;
+  --color-toolkit-checkbox-label-border: #181825 !important;
+  --color-toolkit-checkbox-input-border: #cba6f7 !important;
+  --color-toolkit-engine-tooltip-border: #313244 !important;
+  --color-toolkit-engine-tooltip-background: #313244 !important;
+  --color-toolkit-loader-border: rgba(255, 255, 255, 0.2) !important;
+  --color-toolkit-loader-borderleft: #11111b !important;
+  --color-doc-code: #f5e0dc !important;
+  --color-doc-code-background: #181825 !important;
+}
+
+select {
+  appearance: auto !important;
+  background-image: none !important;
+}
+
+#search_logo svg :not([fill="none"]) {
+  fill: #cba6f7 !important;
+}
+
+#search_logo svg :not([stroke="none"]) {
+  stroke: #cba6f7 !important;
+}
