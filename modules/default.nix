@@ -13,6 +13,8 @@
     ./dev/blender-mcp
     ./dev/executor
     ./dev/opencode
+    ./dev/opencodereview
+    ./dev/herdr
     ./dev/cargo-warp
     ./desktop/noctalia
     ./desktop/hyprland
