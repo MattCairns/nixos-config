@@ -115,7 +115,28 @@ in {
       cp "$tmp_base" "$tmp_out"
     fi
 
+    # Wire up the herdr agent-status hook (vendored from `herdr integration
+    # install claude`, pinned to herdr 0.9.5 / integration v11). Idempotent:
+    # any previous herdr-claude-hook.sh entry is replaced, so the store path
+    # follows herdr upgrades.
+    tmp_herdr=$(mktemp)
+    tmp_out2=$(mktemp)
+    jq -cn --arg cmd "bash ${../herdr/integrations/herdr-claude-hook.sh} session" \
+      '{hooks: {SessionStart: [{matcher: "^(startup|resume|clear|compact|fork)$", hooks: [{type: "command", command: $cmd, timeout: 10}]}]}}' \
+      >"$tmp_herdr"
+    jq -s \
+      '.[1].hooks.SessionStart[0] as $entry
+       | .[0]
+       | .hooks.SessionStart = (
+           ((.hooks.SessionStart // [])
+             | map(.hooks |= map(select((.command // "") | contains("herdr-claude-hook.sh") | not)))
+             | map(select((.hooks // []) | length > 0))
+           ) + [$entry]
+         )' \
+      "$tmp_out" "$tmp_herdr" >"$tmp_out2"
+    mv "$tmp_out2" "$tmp_out"
+
     install -m 600 "$tmp_out" "$settings_path"
-    rm -f "$tmp_base" "$tmp_out"
+    rm -f "$tmp_base" "$tmp_out" "$tmp_herdr" "$tmp_out2"
   '';
 }
