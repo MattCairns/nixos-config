@@ -28,7 +28,7 @@ sops-nix, HM level only. Secrets live in `secrets/secrets.yaml`, decrypted with 
 - Check: `nix flake check --show-trace`
 - Build: `nix build .#nixosConfigurations.framework.config.system.build.toplevel`
 - Apply: `nh os test` / `nh os switch` (or `nixos-rebuild test|switch --flake .#framework`; runs without a sudo password). Use `test` first for boot/kernel/display/network/auth changes.
-- Update inputs: `nix flake update`
+- Update inputs: `nix flake update nixpkgs` for package bumps; `nix flake update` (all inputs) only when needed, since it changes far more
 
 ## Style
 - `alejandra` formatting is the source of truth.

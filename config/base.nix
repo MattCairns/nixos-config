@@ -108,6 +108,10 @@ in {
         "nix-command"
         "flakes"
       ];
+      # Faster substitution: defaults are 25 connections / 16 jobs / 64 MiB buffer.
+      http-connections = 128;
+      max-substitution-jobs = 64;
+      download-buffer-size = 524288000;
       trusted-users = [
         "root"
         user
@@ -283,7 +287,6 @@ in {
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
       extraLadspaPackages = [pkgs.rnnoise-plugin];
       extraConfig.pipewire."99-input-denoising" = rnnoise_config;
     };
@@ -390,13 +393,11 @@ in {
   environment.systemPackages = [
     sddmTheme
     pkgs.docker-compose
-    pkgs.qjackctl
     pkgs.google-chrome
     pkgs.xkeyboard_config
     pkgs.nodejs
     pkgs.pavucontrol
     pkgs.git-lfs
-    pkgs.parsec-bin
     pkgs.moonlight-qt
     pkgs.sccache
     # Audio tools

@@ -1,6 +1,12 @@
-{pkgs, ...}: {
+{
+  pkgs,
+  inputs,
+  ...
+}: {
   programs.nixvim = {
     enable = true;
+    # nixvim follows our nixpkgs (flake.nix); say so explicitly to silence its warning.
+    nixpkgs.source = inputs.nixpkgs;
     viAlias = true;
     vimAlias = true;
 
