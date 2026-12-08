@@ -24,10 +24,11 @@
   '';
   hyprwhsprSettings = {
     model = "large-v3-turbo";
-    whisper_prompt_en = "Transcribe with proper capitalization, including sentence beginnings, proper nouns, titles, and standard English capitalization rules. Vocabulary: Horizon, Verdin, Khadas.";
+    whisper_prompt_en = "Transcribe with proper capitalization, including sentence beginnings, proper nouns, titles, and standard English capitalization rules. We talked about Horizon, the Verdin and Khadas boards, and OOR.";
     word_overrides = {
       caddis = "khadas";
       candace = "khadas";
+      o-r = "OOR";
       verdant = "verdin";
       verdon = "verdin";
       virgin = "verdin";
@@ -169,6 +170,7 @@ in {
       [
         # Terminal
         mosh
+        inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.default
         tailcat
         btop
         ripgrep
@@ -219,25 +221,7 @@ in {
         alejandra
         black
 
-        # LSP Servers
-        pyrefly
-        cmake-language-server
-        nil
-        dockerfile-language-server
-        buf
-
-        # Keyboards
-        qmk
-        dfu-util
-        dfu-programmer
-
         codex
-
-        # Sharing
-
-        prusa-slicer
-
-        socat
         bubblewrap
       ]
       ++ map (script: pkgs.callPackage script {}) [
@@ -246,6 +230,7 @@ in {
         ../scripts/tmux-switch-session.nix
         ../scripts/tmux-switch-ssh-session.nix
         ../scripts/tmux-ssh.nix
+        ../scripts/herdr-sessionizer.nix
         ../scripts/warp.nix
         ../scripts/fs-diff.nix
         ../scripts/oor-bw-pw.nix

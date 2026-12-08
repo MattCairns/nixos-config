@@ -76,7 +76,7 @@
     fi
 
     exec_on "$ws_ffHome" "${homeFirefoxCmd}"
-    exec_on "$ws_terminal" "ghostty -e ${config.xdg.configHome}/bin/ta"
+    exec_on "$ws_terminal" "ghostty -e herdr"
   '';
 
   # Manual and pre-sleep locks require the password immediately (hyprlock's
@@ -329,7 +329,7 @@ in {
 
       bind =
         [
-          (bind "${mod} + Return" (exec "ghostty -e bash -c 'exec ~/.config/bin/ta || $SHELL'"))
+          (bind "${mod} + Return" (exec "ghostty -e bash -c 'herdr || exec $SHELL'"))
           (bind "${mod} + CTRL + Return" (exec "ghostty"))
           (bind "${mod} + CTRL + W" (exec workFirefoxCmd))
           (bind "${mod} + CTRL + H" (exec homeFirefoxCmd))
