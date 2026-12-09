@@ -48,7 +48,7 @@
       api_key = "local";
       url = "http://127.0.0.1:11439/v1";
       protocol = "openai";
-      model = "qwen4-35b-a3b-abliterated";
+      model = "qwen4-35b-a3b-ud-iq4xs";
     };
     llm = {};
   };
