@@ -12,7 +12,9 @@
     ./dev/actual-mcp
     ./dev/blender-mcp
     ./dev/executor
+    ./dev/rag-mcp
     ./dev/opencode
+    ./dev/pi
     ./dev/opencodereview
     ./dev/herdr
     ./dev/cargo-warp
