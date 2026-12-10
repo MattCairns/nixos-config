@@ -30,6 +30,7 @@
       domain-modeling = "${mattPocock}/skills/engineering/domain-modeling";
       grill-with-docs = "${mattPocock}/skills/engineering/grill-with-docs";
       grilling = "${mattPocock}/skills/productivity/grilling";
+      tuicr = "${./tuicr}";
       typesafe-ai = "${typesafeAi}/skills/typesafe-ai";
     }
     // pkgs.lib.genAttrs [

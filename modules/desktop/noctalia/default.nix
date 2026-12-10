@@ -93,6 +93,8 @@
     color-scheme = "prefer-dark";
     gtk-theme = "adw-gtk3-dark";
     icon-theme = "Papirus-Dark";
+    # Makes org.a11y.Status.IsEnabled true so apps register with AT-SPI (Orca computer use).
+    toolkit-accessibility = true;
   };
   qt = {
     enable = true;
