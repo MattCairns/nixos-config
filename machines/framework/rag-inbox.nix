@@ -4,7 +4,7 @@
   # CPU-only Docling froze the box.
   watch = pkgs.writeShellApplication {
     name = "rag-inbox-watch";
-    runtimeInputs = with pkgs; [bash coreutils curl findutils jq util-linux];
+    runtimeInputs = with pkgs; [bash coreutils curl docker findutils jq openssh util-linux];
     # The script handles its own errors per file; errexit would abort a whole batch.
     bashOptions = ["nounset"];
     text = builtins.readFile ./rag-inbox-watch.sh;

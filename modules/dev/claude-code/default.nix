@@ -25,6 +25,11 @@ in {
         type = "http";
         url = "https://mcp.atlassian.com/v2/mcp";
       };
+      # Scholarly works search; OAuth sign-in at openalex.org on first use (/mcp).
+      openalex = {
+        type = "http";
+        url = "https://mcp.openalex.org/mcp";
+      };
       homeAssistant = {
         command = "sh";
         args = [
