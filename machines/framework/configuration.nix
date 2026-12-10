@@ -44,7 +44,7 @@
     fi
   '';
 in {
-  imports = [./hardware-configuration.nix];
+  imports = [./hardware-configuration.nix ./rag-inbox.nix];
 
   users.groups.i2c.members = [user]; # ddcutil, see hardware.i2c below
   users.users.${user}.openssh.authorizedKeys.keys = [
@@ -237,6 +237,17 @@ in {
     };
     "/mnt/Photos" = {
       device = "192.168.1.10:/mnt/user/Photos";
+      fsType = "nfs";
+      options = [
+        "rw"
+        "x-systemd.automount"
+        "noauto"
+      ];
+    };
+
+    # Docling RAG tree (inbox/ archive/ rag-markdown/); the share must have NFS export enabled on nas.
+    "/mnt/rag" = {
+      device = "192.168.1.10:/mnt/user/rag";
       fsType = "nfs";
       options = [
         "rw"

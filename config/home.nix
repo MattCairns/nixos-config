@@ -6,6 +6,16 @@
   user,
   ...
 }: let
+  # Orca's Linux computer-use driver imports gi + Atspi from the python3 on PATH.
+  pythonWithAtspi = pkgs.python3.buildEnv.override {
+    extraLibs = [pkgs.python3.pkgs.pygobject3];
+    makeWrapperArgs = [
+      "--prefix"
+      "GI_TYPELIB_PATH"
+      ":"
+      "${pkgs.at-spi2-core}/lib/girepository-1.0:${pkgs.gobject-introspection}/lib/girepository-1.0"
+    ];
+  };
   codex = inputs.codex.packages.${pkgs.stdenv.hostPlatform.system}.default;
   homeAssistantMcp = pkgs.writeShellScript "home-assistant-mcp" ''
     exec ${pkgs.nodejs}/bin/npx -y mcp-remote@0.16.0 "$(cat ${config.sops.secrets."ha-mcp-url".path})" --allow-http
@@ -173,6 +183,7 @@ in {
         inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.default
         tailcat
         btop
+        presenterm
         ripgrep
         fd
         wget
@@ -215,7 +226,7 @@ in {
         wrappedGlab
         qwen-code
         antigravity-cli
-        python3
+        pythonWithAtspi
 
         # Formatters
         alejandra

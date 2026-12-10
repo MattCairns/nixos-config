@@ -353,6 +353,36 @@
         enable = true;
         settings = {
           server = {
+            # Hold diagnostics until rust-analyzer is quiescent (proc macros and
+            # build scripts loaded) on startup, so unexpanded-macro cascade errors
+            # never show. Buffered diagnostics are flushed once ready.
+            handlers.__raw = ''
+              (function()
+                local ready, pending = {}, {}
+                local publish = vim.lsp.diagnostic.on_publish_diagnostics
+                return {
+                  ['experimental/serverStatus'] = function(err, result, ctx, cfg)
+                    local id = ctx.client_id
+                    if result and result.quiescent and not ready[id] then
+                      ready[id] = true
+                      for _, p in pairs(pending[id] or {}) do
+                        publish(p[1], p[2], p[3], p[4])
+                      end
+                      pending[id] = nil
+                    end
+                    return require('rustaceanvim.server_status').handler(err, result, ctx, cfg)
+                  end,
+                  ['textDocument/publishDiagnostics'] = function(err, result, ctx, cfg)
+                    local id = ctx.client_id
+                    if ready[id] then
+                      return publish(err, result, ctx, cfg)
+                    end
+                    pending[id] = pending[id] or {}
+                    pending[id][result.uri] = { err, result, ctx, cfg }
+                  end,
+                }
+              end)()
+            '';
             default_settings = {
               rust-analyzer = {
                 check = {

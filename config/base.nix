@@ -227,6 +227,9 @@ in {
 
     xserver.enable = true;
 
+    # Provides org.a11y.Bus so AT-SPI clients (Orca computer use) can connect.
+    gnome.at-spi2-core.enable = true;
+
     # File manager services (see programs.thunar).
     gvfs.enable = true;
     tumbler.enable = true;
