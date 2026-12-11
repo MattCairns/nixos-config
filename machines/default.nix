@@ -42,4 +42,14 @@ in {
     inputs.nixos-hardware.nixosModules.framework-13-7040-amd
   ];
   desktop = mkHost [./desktop/configuration.nix];
+  # Barebones router host (ThinkPad): no desktop stack, no Home Manager. It
+  # keeps the opt-in persistence layout it was installed with, so wifi
+  # profiles, ssh host keys and tailscale state survive the root rollback.
+  laptop = nixpkgs.lib.nixosSystem {
+    specialArgs = {inherit inputs user;};
+    modules = [
+      ../config/optin-persistence.nix
+      ./laptop/configuration.nix
+    ];
+  };
 }

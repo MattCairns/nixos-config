@@ -8,6 +8,7 @@
     ./dev/fish
     ./dev/direnv
     ./dev/claude-code
+    ./dev/claude-home
     ./dev/hypruse
     ./dev/actual-mcp
     ./dev/blender-mcp

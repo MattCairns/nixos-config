@@ -246,6 +246,7 @@ in {
         ../scripts/fs-diff.nix
         ../scripts/oor-bw-pw.nix
         ../scripts/open-git.nix
+        ../scripts/claude-home.nix
       ];
 
     pointerCursor = {

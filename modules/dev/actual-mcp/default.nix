@@ -23,7 +23,8 @@ in {
     actual-budget-sync-id = {};
   };
 
-  programs.claude-code.mcpServers.actualBudget = {
+  # Home-based: claude-home profile only, not work claude.
+  my.claudeHome.mcpServers.actualBudget = {
     command = "${actual-mcp}";
     args = [];
   };

@@ -30,18 +30,20 @@ in {
         type = "http";
         url = "https://mcp.openalex.org/mcp";
       };
-      homeAssistant = {
-        command = "sh";
-        args = [
-          "-c"
-          "exec npx -y mcp-remote@0.16.0 \"$(cat ${config.sops.secrets."ha-mcp-url".path})\" --allow-http"
-        ];
-      };
       playwright = {
         command = lib.getExe pkgs.playwright-mcp;
         args = [];
       };
     };
+  };
+
+  # Home-based: claude-home profile only, not work claude.
+  my.claudeHome.mcpServers.homeAssistant = {
+    command = "sh";
+    args = [
+      "-c"
+      "exec npx -y mcp-remote@0.16.0 \"$(cat ${config.sops.secrets."ha-mcp-url".path})\" --allow-http"
+    ];
   };
 
   # Space is a hold-tap layer key on the keyboard, so push-to-talk can't hold it.
