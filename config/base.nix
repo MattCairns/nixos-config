@@ -207,11 +207,43 @@ in {
       # Enable AVX2/FMA/F16C and Vulkan GPU offload: 3s clip 5.1s -> 0.1s on the 780M.
       package = options.services.hyprwhspr.package.default.override {
         callPackage = fn: args:
-          if baseNameOf fn == "pywhispercpp.nix"
+        # Upstream's pinned Click wheel reaches torch via fsspec's test deps, so torch
+        # misses the cache and builds from source. Stock fsspec restores the cached torch.
+          if baseNameOf fn == "cohere-python.nix"
+          then let
+            inherit (args) python313;
+          in
+            pkgs.callPackage fn (
+              args
+              // {
+                python313 =
+                  python313
+                  // {
+                    override = a:
+                      python313.override (
+                        a
+                        // {
+                          packageOverrides = pkgs.lib.composeExtensions a.packageOverrides (
+                            _: _: {
+                              inherit (python313.pkgs) fsspec;
+                            }
+                          );
+                        }
+                      );
+                  };
+              }
+            )
+          else if baseNameOf fn == "pywhispercpp.nix"
           then
             (pkgs.callPackage fn args).overridePythonAttrs (old: {
               nativeBuildInputs = old.nativeBuildInputs ++ [pkgs.shaderc];
-              buildInputs = (old.buildInputs or []) ++ (with pkgs; [vulkan-headers vulkan-loader spirv-headers]);
+              buildInputs =
+                (old.buildInputs or [])
+                ++ (with pkgs; [
+                  vulkan-headers
+                  vulkan-loader
+                  spirv-headers
+                ]);
               env =
                 old.env
                 // {

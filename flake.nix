@@ -41,10 +41,8 @@
       url = "github:aaddrick/claude-desktop-debian";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    hyprwhspr = {
-      url = "github:goodroot/hyprwhspr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Not following our nixpkgs: its Python overrides (pinned wheels) target its own nixos-26.05.
+    hyprwhspr.url = "github:goodroot/hyprwhspr";
   };
 
   outputs = inputs @ {
