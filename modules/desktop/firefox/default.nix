@@ -1,8 +1,23 @@
 {
   lib,
   osConfig,
+  pkgs,
   ...
 }: let
+  # Work apps open links in the work profile.
+  firefoxWork = pkgs.writeShellScriptBin "firefox-work" ''
+    exec ${pkgs.firefox}/bin/firefox -P work --name=firefox-work "$@"
+  '';
+  glab = pkgs.writeShellScriptBin "glab" ''
+    exec env BROWSER=${firefoxWork}/bin/firefox-work ${pkgs.glab}/bin/glab "$@"
+  '';
+  slackXdgOpen = pkgs.writeShellScriptBin "xdg-open" ''
+    exec ${firefoxWork}/bin/firefox-work "$@"
+  '';
+  slack = pkgs.writeShellScriptBin "slack" ''
+    exec env PATH="${slackXdgOpen}/bin:$PATH" ${pkgs.slack}/bin/slack "$@"
+  '';
+
   lock-false = {
     Value = false;
     Status = "locked";
@@ -120,24 +135,29 @@ in {
             (extension "web-clipper-obsidian" "clipper@obsidian.md")
           ];
       };
-      profiles = {
-        home =
-          {
-            id = 0;
-            name = "home";
-            isDefault = true;
-            inherit search;
-          }
-          // searxngTheme;
-        work =
-          {
-            id = 1;
-            name = "work";
-            isDefault = false;
-            inherit search;
-          }
-          // searxngTheme;
+      profiles = lib.mapAttrs (name: id:
+        {
+          inherit id name search;
+          isDefault = id == 0;
+        }
+        // searxngTheme) {
+        home = 0;
+        work = 1;
       };
     };
+  };
+
+  home.packages = [firefoxWork glab slack];
+
+  xdg.desktopEntries.slack = {
+    name = "Slack";
+    comment = "Slack Desktop";
+    genericName = "Slack Client for Linux";
+    exec = "${slack}/bin/slack %U";
+    icon = "slack";
+    type = "Application";
+    startupNotify = true;
+    categories = ["Network" "InstantMessaging"];
+    mimeType = ["x-scheme-handler/slack"];
   };
 }

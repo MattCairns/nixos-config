@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  workFirefoxCmd = "firefox-work"; # wrapper from config/home.nix
+  workFirefoxCmd = "firefox-work"; # wrapper from ../firefox
   homeFirefoxCmd = "firefox -P home --name=firefox-home";
   noctalia = lib.getExe config.programs.noctalia.package;
 
@@ -104,7 +104,7 @@
     scale = "1.175";
   };
 
-  workspaceRouter = pkgs.callPackage ../../../scripts/hypr-workspace-router.nix {
+  workspaceRouter = pkgs.callPackage ./workspace-router.nix {
     inherit externalMonitorOne externalMonitorTwo layout workspaceRules countExternals;
   };
   routerBin = "${workspaceRouter}/bin/hypr-workspace-router";

@@ -26,6 +26,8 @@
     exec ${pkgs.ntfy-sh}/bin/ntfy subscribe "ntfy.sh/$topic" ${show}
   '';
 in {
+  sops.secrets.ha-ntfy-topic = {};
+
   # Home Assistant camera alerts, pushed via ntfy.sh.
   systemd.user.services.ha-notify = {
     Unit = {

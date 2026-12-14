@@ -14,10 +14,11 @@
     ./ai/pi
     ./ai/mcp.nix
     ./ai/blender.nix
-    ./desktop/noctalia
     ./desktop/hyprland
-    ./desktop/ha-notify
-    ./apps/firefox
-    ./apps/orca
+    ./desktop/hyprwhspr.nix
+    ./desktop/noctalia.nix
+    ./desktop/ha-notify.nix
+    ./desktop/firefox
+    ./desktop/orca.nix
   ];
 }

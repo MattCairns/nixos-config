@@ -6,79 +6,16 @@
   user,
   ...
 }: let
-  # Orca's Linux computer-use driver imports gi + Atspi from the python3 on PATH.
-  pythonWithAtspi = pkgs.python3.buildEnv.override {
-    extraLibs = [pkgs.python3.pkgs.pygobject3];
-    makeWrapperArgs = [
-      "--prefix"
-      "GI_TYPELIB_PATH"
-      ":"
-      "${pkgs.at-spi2-core}/lib/girepository-1.0:${pkgs.gobject-introspection}/lib/girepository-1.0"
-    ];
-  };
-  workFirefoxBrowser = pkgs.writeShellScriptBin "firefox-work" ''
-    exec ${pkgs.firefox}/bin/firefox -P work --name=firefox-work "$@"
-  '';
-  wrappedGlab = pkgs.writeShellScriptBin "glab" ''
-    exec env BROWSER="${workFirefoxBrowser}/bin/firefox-work" ${pkgs.glab}/bin/glab "$@"
-  '';
-  slackBrowser = pkgs.writeShellScriptBin "xdg-open" ''
-    exec ${workFirefoxBrowser}/bin/firefox-work "$@"
-  '';
-  slackWithWorkBrowser = pkgs.writeShellScriptBin "slack" ''
-    exec env PATH="${slackBrowser}/bin:$PATH" ${pkgs.slack}/bin/slack "$@"
-  '';
-  hyprwhsprSettings = {
-    model = "large-v3-turbo";
-    whisper_prompt_en = "Transcribe with proper capitalization, including sentence beginnings, proper nouns, titles, and standard English capitalization rules. We talked about Horizon, the Verdin and Khadas boards, and OOR.";
-    word_overrides = {
-      caddis = "khadas";
-      candace = "khadas";
-      o-r = "OOR";
-      verdant = "verdin";
-      verdon = "verdin";
-      virgin = "verdin";
-    };
-  };
-  mergeHyprwhsprSettings = pkgs.writeShellScript "merge-hyprwhspr-settings" ''
-    set -euo pipefail
-    export PATH=${lib.makeBinPath [pkgs.coreutils pkgs.diffutils pkgs.jq]}
-
-    settings="$1"
-    mkdir -p -- "$(dirname -- "$settings")"
-    updated=$(mktemp -- "$settings.XXXXXX")
-    trap 'rm -f -- "$updated"' EXIT
-
-    if [ -e "$settings" ]; then
-      cat -- "$settings"
-    else
-      printf '{}\n'
-    fi | jq -e --argjson managed ${lib.escapeShellArg (builtins.toJSON hyprwhsprSettings)} '
-      .word_overrides //= {"hyper whisper": "hyprwhspr"} | . * $managed
-    ' > "$updated"
-
-    if ! cmp -s -- "$settings" "$updated"; then
-      mv -T -- "$updated" "$settings"
-    fi
-  '';
+  system = pkgs.stdenv.hostPlatform.system;
 in {
-  imports = [
-    ../modules
-  ];
+  imports = [../modules];
 
-  # hyprwhspr keeps its config writable for app and CLI settings.
-  home.activation.hyprwhsprSettings = lib.hm.dag.entryAfter ["linkGeneration"] ''
-    run ${mergeHyprwhsprSettings} ${lib.escapeShellArg "${config.xdg.configHome}/hyprwhspr/config.json"}
-  '';
-
+  # Secrets are declared next to the module that uses them.
   sops = {
     age.sshKeyPaths = ["${config.home.homeDirectory}/.ssh/id_ed25519"];
     defaultSopsFile = ../secrets/secrets.yaml;
-    secrets = {
-      ha-ntfy-topic = {};
-      # Fine-grained: Code Download + Package Read on open-ocean-robotics (git + uv/PyPI registries).
-      gitlab-netrc-token = {};
-    };
+    # Fine-grained: Code Download + Package Read on open-ocean-robotics (git + uv/PyPI registries).
+    secrets.gitlab-netrc-token = {};
     templates.netrc = {
       content = ''
         machine gitlab.com login oauth2 password ${config.sops.placeholder.gitlab-netrc-token}
@@ -90,29 +27,12 @@ in {
   xdg = {
     enable = true;
     cacheHome = "${config.home.homeDirectory}/.local/cache";
-    dataFile."pywhispercpp/models/ggml-large-v3-turbo.bin".source = pkgs.fetchurl {
-      url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin";
-      hash = "sha256-H8cPd0046xaZk6w5Huo1fvR8iHV+9y7llDh5t+jivGk=";
-    };
-    configFile."wallpapers".source = ../assets/wallpapers;
-    configFile."bin".source = ../scripts/bin;
-    configFile."tuicr/config.toml".text = ''
-      diff_watch_interval_ms = 1000
-    '';
-
-    desktopEntries.slack = {
-      name = "Slack";
-      comment = "Slack Desktop";
-      genericName = "Slack Client for Linux";
-      exec = "${slackWithWorkBrowser}/bin/slack %U";
-      icon = "slack";
-      type = "Application";
-      startupNotify = true;
-      categories = [
-        "Network"
-        "InstantMessaging"
-      ];
-      mimeType = ["x-scheme-handler/slack"];
+    configFile = {
+      "wallpapers".source = ../assets/wallpapers;
+      "bin".source = ../scripts/bin;
+      "tuicr/config.toml".text = ''
+        diff_watch_interval_ms = 1000
+      '';
     };
   };
 
@@ -138,7 +58,7 @@ in {
       [
         # Terminal
         mosh
-        inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.default
+        inputs.rex.packages.${system}.default
         tailcat
         btop
         presenterm
@@ -152,10 +72,9 @@ in {
         magic-wormhole
         dust
         jq
-        inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop-fhs
+        inputs.claude-desktop.packages.${system}.claude-desktop-fhs
 
         # Communication
-        slackWithWorkBrowser
         discord
         signal-desktop
 
@@ -175,35 +94,22 @@ in {
         hyprshot
         qgroundcontrol
         bitwarden-cli
-        workFirefoxBrowser
 
         # Dev tools
         pre-commit
         lazygit
         tuicr
-        wrappedGlab
         qwen-code
         antigravity-cli
-        pythonWithAtspi
+        bubblewrap
 
         # Formatters
         alejandra
         black
-
-        bubblewrap
       ]
-      ++ map (script: pkgs.callPackage script {}) [
-        ../scripts/tmux-sessionizer.nix
-        ../scripts/tmux-windowizer.nix
-        ../scripts/tmux-switch-session.nix
-        ../scripts/tmux-switch-ssh-session.nix
-        ../scripts/tmux-ssh.nix
-        ../scripts/herdr-sessionizer.nix
-        ../scripts/warp.nix
-        ../scripts/fs-diff.nix
-        ../scripts/oor-bw-pw.nix
-        ../scripts/open-git.nix
-      ];
+      # Every scripts/*.nix is a `{pkgs}: writeShellScriptBin ...` package.
+      ++ lib.mapAttrsToList (name: _: pkgs.callPackage ../scripts/${name} {})
+      (lib.filterAttrs (name: _: lib.hasSuffix ".nix" name) (builtins.readDir ../scripts));
 
     pointerCursor = {
       enable = true;
