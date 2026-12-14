@@ -17,14 +17,36 @@
     XMG_ENTRY_USER_STAGING = "xmg-entry-user-staging";
     XMG_ENTRY_PASS_STAGING = "xmg-entry-pass-staging";
   };
+  fd = "${pkgs.fd}/bin/fd --hidden --follow --exclude .git";
 in {
+  sops.secrets = lib.genAttrs (lib.attrValues secretEnv) (_: {});
+
   programs = {
+    starship.enable = true;
+    atuin.enable = true;
+    nix-index.enable = true;
+    zoxide.enable = true;
+    cargo-warp = {
+      enable = true;
+      settings = {
+        defaults.release = true;
+        hosts = {
+          "dx*".target = "aarch64-unknown-linux-musl";
+          "dxlo" = {};
+        };
+      };
+    };
+    direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+      silent = true;
+    };
+
     fzf = {
       enable = true;
-      enableFishIntegration = true;
-      defaultCommand = "${pkgs.fd}/bin/fd --type f --hidden --follow --exclude .git";
-      fileWidget.command = "${pkgs.fd}/bin/fd --type f --hidden --follow --exclude .git";
-      changeDirWidget.command = "${pkgs.fd}/bin/fd --type d --hidden --follow --exclude .git";
+      defaultCommand = "${fd} --type f";
+      fileWidget.command = "${fd} --type f";
+      changeDirWidget.command = "${fd} --type d";
       # Atuin owns Ctrl-R.
       historyWidget.command = "";
     };
@@ -46,7 +68,7 @@ in {
       plugins = [
         {
           name = "sponge";
-          src = pkgs.fishPlugins.sponge.src;
+          inherit (pkgs.fishPlugins.sponge) src;
         }
       ];
       shellAliases = {

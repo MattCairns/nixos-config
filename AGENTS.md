@@ -15,12 +15,12 @@ Defined in `machines/default.nix`:
 - `config/home.nix`: shared HM settings and package list; imports `modules/`.
 - `config/disko.nix`: reusable disk layout (EFI + swap + LUKS → btrfs subvolumes).
 - `config/optin-persistence.nix`: impermanence; `/` is rolled back to `root-blank` on boot, so state that must survive goes under `/persist`.
-- `modules/`: HM modules (`dev/`, `desktop/`, `apps/`), wired up in `modules/default.nix`.
+- `modules/`: HM modules (`shell/`, `dev/`, `desktop/`, `apps/`), wired up in `modules/default.nix`.
 - `modules/dev/skills/`: agent skills shared by Claude Code and opencode.
 - `scripts/*.nix`: `{pkgs}: writeShellScriptBin ...` scripts, added to `home.packages` via `callPackage` in `config/home.nix`. `scripts/bin/` is linked to `~/.config/bin`.
 
 ## Secrets
-sops-nix, HM level only. Secrets live in `secrets/secrets.yaml`, decrypted with `~/.ssh/id_ed25519`, and are declared in `sops.secrets` in `config/home.nix`. Never commit plaintext secrets or decrypted output.
+sops-nix, HM level only. Secrets live in `secrets/secrets.yaml`, decrypted with `~/.ssh/id_ed25519`, and are declared in `sops.secrets` in the module that uses them. Never commit plaintext secrets or decrypted output.
 
 ## Commands
 - Format: `alejandra .`

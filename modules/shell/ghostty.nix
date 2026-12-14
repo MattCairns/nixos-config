@@ -1,7 +1,6 @@
 _: {
   programs.ghostty = {
     enable = true;
-    enableFishIntegration = true;
     settings = {
       font-family = "FiraCode Nerd Font Mono";
       font-size = 12;

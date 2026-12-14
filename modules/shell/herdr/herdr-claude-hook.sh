@@ -1,6 +1,6 @@
 #!/bin/sh
 # Vendored from `herdr integration install claude` (herdr 0.9.5,
-# HERDR_INTEGRATION_VERSION=11); see modules/dev/herdr/default.nix.
+# HERDR_INTEGRATION_VERSION=11); see modules/shell/herdr/default.nix.
 # Re-vendor by re-running the installer into a scratch HOME and copying
 # ~/.claude/hooks/herdr-agent-state.sh here as herdr-claude-hook.sh.
 # Do not edit: it is overwritten when the integration is re-vendored.

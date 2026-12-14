@@ -6,14 +6,19 @@
   # tmux-flavoured defaults: ctrl+space prefix, `;` for side-by-side splits, and
   # the built-in tokyo-night theme. Everything else (prefix+hjkl pane focus,
   # prefix+[ copy mode with v/y, prefix+1..9 tabs) already matches the tmux
-  # config in modules/dev/tmux. Run `herdr config check` after editing.
+  # config in modules/shell/tmux.nix. Run `herdr config check` after editing.
   programs.herdr = {
     enable = true;
     settings = {
       onboarding = false;
       theme.name = "tokyo-night";
       # Ctrl+Space then o jumps to the agent in the visible toast.
-      ui.toast.delivery = "herdr";
+      ui = {
+        toast.delivery = "herdr";
+        # tmux-style shared dividers: no gaps between splits, no outer frame.
+        pane_gaps = false;
+        pane_outer_borders = false;
+      };
       keys = {
         prefix = "ctrl+space";
         split_vertical = ["prefix+v" "prefix+semicolon"];
@@ -55,7 +60,7 @@
     if [ -f "$settings_path" ]; then
       tmp_out=$(${pkgs.coreutils}/bin/mktemp)
       ${lib.getExe pkgs.jq} \
-        --arg cmd "${lib.getExe pkgs.bash} ${./integrations/herdr-claude-hook.sh} session" \
+        --arg cmd "${lib.getExe pkgs.bash} ${./herdr-claude-hook.sh} session" \
         'def set_hook($event; $name; $entry):
            .hooks[$event] |= (
              (. // []

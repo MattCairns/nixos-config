@@ -1,12 +1,11 @@
 {
   imports = [
-    ./dev/nixvim
-    ./dev/git
-    ./dev/ghostty
-    ./dev/starship
-    ./dev/tmux
-    ./dev/fish
-    ./dev/direnv
+    ./shell
+    ./shell/git.nix
+    ./shell/tmux.nix
+    ./shell/herdr
+    ./shell/nixvim.nix
+    ./shell/ghostty.nix
     ./dev/claude-code
     ./dev/claude-home
     ./dev/hypruse
@@ -17,8 +16,6 @@
     ./dev/opencode
     ./dev/pi
     ./dev/opencodereview
-    ./dev/herdr
-    ./dev/cargo-warp
     ./desktop/noctalia
     ./desktop/hyprland
     ./desktop/ha-notify

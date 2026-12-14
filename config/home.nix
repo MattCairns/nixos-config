@@ -90,20 +90,9 @@ in {
     age.sshKeyPaths = ["${config.home.homeDirectory}/.ssh/id_ed25519"];
     defaultSopsFile = ../secrets/secrets.yaml;
     secrets = {
-      openai-api-key = {};
-      toggl-api-key = {};
       context7-token = {};
       ha-mcp-url = {};
       ha-ntfy-topic = {};
-      bitwarden-session-key = {};
-      gitlab-token = {};
-      vessel-configs-vault-pass = {};
-      mender-api-key = {};
-      mender-tenant-token = {};
-      xmg-user-staging = {};
-      xmg-pass-staging = {};
-      xmg-entry-user-staging = {};
-      xmg-entry-pass-staging = {};
       # Fine-grained: Code Download + Package Read on open-ocean-robotics (git + uv/PyPI registries).
       gitlab-netrc-token = {};
     };
@@ -113,20 +102,6 @@ in {
       '';
       path = "${config.home.homeDirectory}/.netrc";
     };
-  };
-
-  programs = {
-    nix-index = {
-      enable = true;
-      enableFishIntegration = true;
-    };
-
-    zoxide = {
-      enable = true;
-      enableFishIntegration = true;
-    };
-
-    atuin.enable = true;
   };
 
   xdg = {

@@ -16,31 +16,17 @@ in {
           inherit name email;
           signingkey = signingKey;
         };
-        init = {
-          defaultBranch = "main";
-        };
-        pull = {
-          rebase = true;
-        };
-        fetch = {
-          prune = true;
-        };
+        init.defaultBranch = "main";
+        pull.rebase = true;
+        fetch.prune = true;
         rebase = {
           autostash = true;
           autosquash = true;
         };
-        push = {
-          autoSetupRemote = true;
-        };
-        commit = {
-          gpgsign = true;
-        };
-        rerere = {
-          enabled = true;
-        };
-        gpg = {
-          format = "ssh";
-        };
+        push.autoSetupRemote = true;
+        commit.gpgsign = true;
+        rerere.enabled = true;
+        gpg.format = "ssh";
         core = {
           whitespace = "trailing-space,space-before-tab";
           editor = "vim";
@@ -51,9 +37,7 @@ in {
     jujutsu = {
       enable = true;
       settings = {
-        user = {
-          inherit name email;
-        };
+        user = {inherit name email;};
         signing = {
           behavior = "drop";
           backend = "ssh";

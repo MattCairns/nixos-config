@@ -1,8 +1,17 @@
 {
-  pkgs,
   inputs,
+  lib,
+  pkgs,
   ...
-}: {
+}: let
+  plugin = name: owner: repo: rev: hash: extra:
+    pkgs.vimUtils.buildVimPlugin ({
+        inherit name;
+        doCheck = false;
+        src = pkgs.fetchFromGitHub {inherit owner repo rev hash;};
+      }
+      // extra);
+in {
   programs.nixvim = {
     enable = true;
     # nixvim follows our nixpkgs (flake.nix); say so explicitly to silence its warning.
@@ -18,11 +27,7 @@
       register = "unnamedplus";
     };
 
-    diagnostic = {
-      settings = {
-        virtual_text = true;
-      };
-    };
+    diagnostic.settings.virtual_text = true;
 
     opts = {
       number = true;
@@ -50,105 +55,28 @@
       have_nerd_font = false;
     };
 
-    keymaps = [
-      {
-        action = "<cmd>:cn<CR>";
-        key = "<leader>qn";
-      }
-      {
-        action = "<cmd>:pn<CR>";
-        key = "<leader>qp";
-      }
-      {
-        action = "<cmd>Oil<CR>";
-        key = "<leader>oo";
-      }
-      {
-        action = "<cmd>LazyGit<CR>";
-        key = "<leader>lg";
-      }
-      {
-        action = "<cmd>lua require('conform').format({async = true})<CR>";
-        key = "<leader>fm";
-      }
-      {
-        action = "<cmd>Presenting<CR>";
-        key = "<leader>pp";
-      }
-      {
-        action = "<cmd>CodeReview<CR>";
-        key = "<leader>cr";
-      }
-      {
-        action = "<cmd>DiffviewOpen<CR>";
-        key = "<leader>dv";
-      }
-      {
-        action = "<cmd>DiffviewClose<CR>";
-        key = "<leader>dc";
-      }
-    ];
+    keymaps = lib.mapAttrsToList (key: action: {inherit key action;}) {
+      "<leader>qn" = "<cmd>:cn<CR>";
+      "<leader>qp" = "<cmd>:pn<CR>";
+      "<leader>oo" = "<cmd>Oil<CR>";
+      "<leader>lg" = "<cmd>LazyGit<CR>";
+      "<leader>fm" = "<cmd>lua require('conform').format({async = true})<CR>";
+      "<leader>pp" = "<cmd>Presenting<CR>";
+      "<leader>cr" = "<cmd>CodeReview<CR>";
+      "<leader>dv" = "<cmd>DiffviewOpen<CR>";
+      "<leader>dc" = "<cmd>DiffviewClose<CR>";
+    };
 
     colorschemes.tokyonight.enable = true;
-    # colorschemes.catppuccin.settings.flavour = "latte";
-    # colorschemes.catppuccin.enable = f;
 
     extraPlugins = [
-      (pkgs.vimUtils.buildVimPlugin {
-        name = "telescope-cargo-workspace-nvim";
-        doCheck = false;
-        src = pkgs.fetchFromGitHub {
-          owner = "MattCairns";
-          repo = "telescope-cargo-workspace.nvim";
-          rev = "919662e90521ef477f4c1e46297a760e884a5127";
-          hash = "sha256-XdGJrPgEw9Sbfjf4spRVWaLbb6i3omJX//QrRkti9yg=";
-        };
-      })
-
-      (pkgs.vimUtils.buildVimPlugin {
-        name = "99-nvim";
-        doCheck = false;
-        src = pkgs.fetchFromGitHub {
-          owner = "ThePrimeagen";
-          repo = "99";
-          rev = "ec9872f7df7f4eb8b319719c1c253eb3ea8877ed";
-          hash = "sha256-z8hafm8EWS7dXoDXnZ/1ddvtpWKVUtJfvQmWT4zXIdg=";
-        };
-      })
-
-      (pkgs.vimUtils.buildVimPlugin {
-        name = "presenting-nvim";
-        doCheck = false;
-        src = pkgs.fetchFromGitHub {
-          owner = "sotte";
-          repo = "presenting.nvim";
-          rev = "aa32b58b86fb1467922396f058cd69b1dc85b6e6";
-          hash = "sha256-nAOKUW01KyC5kCP86s0KUsNPfb9wWngDNH3KWvKBwo8=";
-        };
-      })
-
+      (plugin "telescope-cargo-workspace-nvim" "MattCairns" "telescope-cargo-workspace.nvim" "919662e90521ef477f4c1e46297a760e884a5127" "sha256-XdGJrPgEw9Sbfjf4spRVWaLbb6i3omJX//QrRkti9yg=" {})
+      (plugin "99-nvim" "ThePrimeagen" "99" "ec9872f7df7f4eb8b319719c1c253eb3ea8877ed" "sha256-z8hafm8EWS7dXoDXnZ/1ddvtpWKVUtJfvQmWT4zXIdg=" {})
+      (plugin "presenting-nvim" "sotte" "presenting.nvim" "aa32b58b86fb1467922396f058cd69b1dc85b6e6" "sha256-nAOKUW01KyC5kCP86s0KUsNPfb9wWngDNH3KWvKBwo8=" {})
       # Amber (.ab) filetype detection + syntax highlighting
-      (pkgs.vimUtils.buildVimPlugin {
-        name = "amber-vim";
-        doCheck = false;
-        src = pkgs.fetchFromGitHub {
-          owner = "amber-lang";
-          repo = "amber-vim";
-          rev = "0cd0acda4e3d168ac7a3d1a8fa6a361e37bbb6bc";
-          hash = "sha256-eQV2YUs7brdSC1g4tsm4pRlXQaqZl8d4BJEi3xBR3kI=";
-        };
-      })
-
-      (pkgs.vimUtils.buildVimPlugin {
-        name = "codereview-nvim";
-        doCheck = false;
+      (plugin "amber-vim" "amber-lang" "amber-vim" "0cd0acda4e3d168ac7a3d1a8fa6a361e37bbb6bc" "sha256-eQV2YUs7brdSC1g4tsm4pRlXQaqZl8d4BJEi3xBR3kI=" {})
+      (plugin "codereview-nvim" "afewyards" "codereview.nvim" "3b7a2bdc92614f88d85c0813bf65bc84b76c0c30" "sha256-ItZyEZ/BLCshhHP24jDlO1w/3l4orvkfPUkkxfzeMtQ=" {
         dependencies = [pkgs.vimPlugins.plenary-nvim];
-        src = pkgs.fetchFromGitHub {
-          owner = "afewyards";
-          repo = "codereview.nvim";
-          rev = "3b7a2bdc92614f88d85c0813bf65bc84b76c0c30";
-          hash = "sha256-ItZyEZ/BLCshhHP24jDlO1w/3l4orvkfPUkkxfzeMtQ=";
-        };
       })
     ];
 
@@ -158,10 +86,6 @@
       _99.setup({
         provider = _99.Providers.ClaudeCodeProvider,  -- Use _99.Providers.OpenCodeProvider for OpenAI
         tmp_dir = "/tmp/" .. vim.fs.basename(vim.uv.cwd()) .. ".99",
-        -- logger = {
-        --   path = vim.fn.stdpath("data") .. "/99.log",
-        --   level = "info"
-        -- },
       })
 
       -- Keybindings for 99 plugin
@@ -225,16 +149,7 @@
         enable = true;
         autoEnableSources = true;
         settings = {
-          # snippet = {
-          # expand = ''
-          #   function(args)
-          #     require('luasnip').lsp_expand(args.body)
-          #   end
-          # '';
-          # };
-          completion = {
-            completeopt = "menu,menuone,noinsert";
-          };
+          completion.completeopt = "menu,menuone,noinsert";
           sources = [
             {name = "nvim_lsp";}
             {name = "path";}
@@ -246,34 +161,7 @@
             "<C-b>" = "cmp.mapping.scroll_docs(-4)";
             "<C-f>" = "cmp.mapping.scroll_docs(4)";
             "<C-y>" = "cmp.mapping.confirm { select = true }";
-            # "<CR>" = "cmp.mapping.confirm { select = true }";
             "<C-Space>" = "cmp.mapping.complete {}";
-
-            # Think of <c-l> as moving to the right of your snippet expansion.
-            #  So if you have a snippet that's like:
-            #  function $name($args)
-            #    $body
-            #  end
-            #
-            # <c-l> will move you to the right of each of the expansion locations.
-            # <c-h> is similar, except moving you backwards.
-            # "<C-l>" = ''
-            #   cmp.mapping(function()
-            #     if luasnip.expand_or_locally_jumpable() then
-            #       luasnip.expand_or_jump()
-            #     end
-            #   end, { 'i', 's' })
-            # '';
-            # "<C-h>" = ''
-            #   cmp.mapping(function()
-            #     if luasnip.locally_jumpable(-1) then
-            #       luasnip.jump(-1)
-            #     end
-            #   end, { 'i', 's' })
-            # '';
-
-            # For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
-            #    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
           };
         };
       };
@@ -283,9 +171,7 @@
         enable = true;
         autoLoad = true;
         settings = {
-          formatters_by_ft = {
-            python = ["black"];
-          };
+          formatters_by_ft.python = ["black"];
           notify_on_error = true;
           notify_no_formatters = true;
           format_on_save = ''
@@ -305,9 +191,7 @@
       lualine.enable = true;
       neotest = {
         enable = true;
-        adapters.rust = {
-          enable = true;
-        };
+        adapters.rust.enable = true;
       };
       noice.enable = true;
       nvim-autopairs.enable = true;
@@ -322,30 +206,16 @@
       codecompanion = {
         enable = true;
         settings = {
-          strategies = {
-            agent = {
-              adapter = "openai";
-            };
-            chat = {
-              adapter = "openai";
-            };
-            inline = {
-              adapter = "openai";
-            };
-          };
-          adapters = {
-            openai = {
-              __raw = ''
-                 function()
-                  return require("codecompanion.adapters").extend("openai", {
-                    env = {
-                      api_key = os.getenv("OPENAI_API_KEY"),
-                    },
-                  })
-                end
-              '';
-            };
-          };
+          strategies = lib.genAttrs ["agent" "chat" "inline"] (_: {adapter = "openai";});
+          adapters.openai.__raw = ''
+             function()
+              return require("codecompanion.adapters").extend("openai", {
+                env = {
+                  api_key = os.getenv("OPENAI_API_KEY"),
+                },
+              })
+            end
+          '';
         };
       };
 
@@ -396,24 +266,14 @@
                   runBuildScripts = true;
                   targetDir = true;
                 };
-                procMacro = {
-                  enable = true;
-                };
-                diagnostics = {
-                  disabled = ["unresolved-proc-macro"];
-                };
+                procMacro.enable = true;
+                diagnostics.disabled = ["unresolved-proc-macro"];
                 cachePriming = {
                   enable = true;
                   numThreads = 2;
                 };
-                lru = {
-                  capacity = 256;
-                };
-                inlayHints = {
-                  lifetimeElisionHints = {
-                    enable = "always";
-                  };
-                };
+                lru.capacity = 256;
+                inlayHints.lifetimeElisionHints.enable = "always";
               };
             };
             standalone = false;
