@@ -18,6 +18,8 @@
         # tmux-style shared dividers: no gaps between splits, no outer frame.
         pane_gaps = false;
         pane_outer_borders = false;
+        # Toggle with prefix+b.
+        sidebar_start_collapsed = true;
       };
       keys = {
         prefix = "ctrl+space";
