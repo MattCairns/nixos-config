@@ -1,4 +1,6 @@
+# Shared by the workstations (framework, desktop): desktop stack, sops and Home Manager.
 {
+  inputs,
   pkgs,
   options,
   user,
@@ -83,39 +85,42 @@
     };
   };
 in {
+  imports = [
+    inputs.disko.nixosModules.disko
+    inputs.sops-nix.nixosModules.sops
+    inputs.hyprwhspr.nixosModules.default
+    inputs.home-manager.nixosModules.home-manager
+  ];
+
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    backupFileExtension = "backup";
+    overwriteBackup = true;
+    extraSpecialArgs = {inherit inputs user;};
+    sharedModules = [
+      inputs.nixvim.homeModules.nixvim
+      inputs.sops-nix.homeManagerModules.sops
+      inputs.noctalia.homeModules.default
+      inputs.cargo-warp.homeManagerModules.default
+    ];
+    users.${user}.imports = [./home.nix];
+  };
+
   nixpkgs.config.allowUnfree = true;
 
   boot = {
     kernelPackages = pkgs.linuxPackages_latest;
-
-    # Bootloader.
-    loader = {
-      timeout = 1;
-      efi.canTouchEfiVariables = true;
-      systemd-boot.enable = true;
-    };
     binfmt.emulatedSystems = ["aarch64-linux"];
-
-    # Root is only visible after LUKS unlock; don't drop to emergency mode
-    # if the password takes longer than the default 90s device timeout.
-    initrd.systemd.settings.Manager.DefaultDeviceTimeoutSec = "infinity";
   };
 
   nix = {
     package = pkgs.nixVersions.stable;
     settings = {
-      experimental-features = [
-        "nix-command"
-        "flakes"
-      ];
       # Faster substitution: defaults are 25 connections / 16 jobs / 64 MiB buffer.
       http-connections = 128;
       max-substitution-jobs = 64;
       download-buffer-size = 524288000;
-      trusted-users = [
-        "root"
-        user
-      ];
       substituters = [
         "https://cache.nixos.org"
         "https://mattcairns-cachix.cachix.org"
@@ -129,7 +134,6 @@ in {
     };
   };
 
-  # Enable networking
   networking = {
     networkmanager.enable = true;
     # Unraid box shared from the personal tailnet; MagicDNS is off in the work tailnet.
@@ -140,6 +144,7 @@ in {
       allowedUDPPorts = [
         14559
         14557
+        14558
         5000
         51820
       ];
@@ -147,13 +152,10 @@ in {
         4096
         6768 # Orca runtime server (Orca Mobile over LAN)
         14557
+        14558
       ];
     };
   };
-
-  # Set your time zone and locale
-  time.timeZone = "America/Vancouver";
-  i18n.defaultLocale = "en_CA.UTF-8";
 
   programs = {
     nh = {
@@ -171,7 +173,6 @@ in {
       Match localuser ${user}
         IdentityFile ~/.ssh/${user}_openoceanrobotics_com
     '';
-    # adb.enable = true;
 
     hyprland = {
       enable = true;
@@ -185,13 +186,10 @@ in {
     dconf.enable = true;
 
     gnupg.agent.enable = true;
-
-    # Set up shell
     fish.enable = true;
   };
 
   services = {
-    # udev rules
     udev = {
       packages = [pkgs.qmk-udev-rules];
       extraRules = ''
@@ -284,7 +282,6 @@ in {
     };
     displayManager.defaultSession = "hyprland";
 
-    # Enable CUPS to print documents.
     printing = {
       enable = true;
       drivers = [pkgs.hplip];
@@ -315,7 +312,6 @@ in {
       '')
     ];
 
-    # Enable sound with pipewire.
     pulseaudio.enable = false;
     pipewire = {
       enable = true;
@@ -326,13 +322,12 @@ in {
       extraConfig.pipewire."99-input-denoising" = rnnoise_config;
     };
 
-    # Enable syncthing
     syncthing = {
       enable = true;
       openDefaultPorts = true;
       configDir = "/home/${user}/.config/syncthing";
       dataDir = "/home/${user}/.config/syncthing";
-      user = "${user}";
+      inherit user;
     };
   };
 
@@ -374,29 +369,17 @@ in {
   security = {
     polkit.enable = true;
 
-    sudo = {
-      enable = true;
-      extraRules = [
-        {
-          commands = [
-            {
-              command = "/run/current-system/sw/bin/nixos-rebuild";
-              options = ["NOPASSWD"];
-            }
-          ];
-          users = ["${user}"];
-        }
-        {
-          commands = [
-            {
-              command = "${pkgs.tailscale}/bin/tailscale";
-              options = ["NOPASSWD"];
-            }
-          ];
-          groups = ["wheel"];
-        }
-      ];
-    };
+    sudo.extraRules = [
+      {
+        commands = [
+          {
+            command = "${pkgs.tailscale}/bin/tailscale";
+            options = ["NOPASSWD"];
+          }
+        ];
+        groups = ["wheel"];
+      }
+    ];
 
     # Realtime scheduling for pipewire.
     rtkit.enable = true;
@@ -409,10 +392,15 @@ in {
   };
 
   users = {
-    extraGroups.audio.members = ["${user}"];
-    extraGroups.docker.members = ["${user}"];
-
-    # Set up shell
+    groups.plugdev = {};
+    users.${user}.extraGroups = [
+      "dialout"
+      "plugdev"
+      "qemu-libvirtd"
+      "libvirtd"
+    ];
+    extraGroups.audio.members = [user];
+    extraGroups.docker.members = [user];
     defaultUserShell = pkgs.fish;
   };
 
@@ -424,24 +412,19 @@ in {
     XCURSOR_SIZE = "32";
   };
 
-  # Globally available packages
-  environment.systemPackages = [
+  environment.systemPackages = with pkgs; [
     sddmTheme
-    pkgs.docker-compose
-    pkgs.google-chrome
-    pkgs.xkeyboard_config
-    pkgs.nodejs
-    pkgs.pavucontrol
-    pkgs.git-lfs
-    pkgs.moonlight-qt
-    pkgs.sccache
-    # Audio tools
-    pkgs.wireplumber
-    pkgs.comma
-    # pkgs.vagrant
+    docker-compose
+    google-chrome
+    xkeyboard_config
+    nodejs
+    pavucontrol
+    git-lfs
+    moonlight-qt
+    sccache
+    wireplumber
+    comma
   ];
-
-  hardware.enableRedistributableFirmware = true;
 
   virtualisation.docker.enable = true;
 }

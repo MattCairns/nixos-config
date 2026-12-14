@@ -10,9 +10,9 @@ Defined in `machines/default.nix`:
 
 ## Layout
 - `flake.nix`: inputs, packages (`install-desktop`, `hypruse`), formatter.
-- `machines/default.nix`: `mkHost`. Every host gets `config/base.nix`, `config/users.nix`, `config/optin-persistence.nix`, disko, sops, and Home Manager. `user` and `inputs` are passed as specialArgs to both NixOS and HM modules.
-- `machines/<host>/configuration.nix`: host-only settings.
-- `config/base.nix`: shared NixOS settings. `config/home.nix`: shared HM settings and package list.
+- `machines/default.nix`: `mkHost`. Every host gets `config/core.nix` (boot, locale, nix, user, opt-in persistence); `framework` and `desktop` also get `config/workstation.nix` (desktop stack, disko, sops, Home Manager). `laptop` is a headless router with core only. `user` and `inputs` are passed as specialArgs to both NixOS and HM modules.
+- `machines/<host>/configuration.nix`: host-only settings. `machines/desktop/install.nix`: the disko installer.
+- `config/home.nix`: shared HM settings and package list; imports `modules/`.
 - `config/disko.nix`: reusable disk layout (EFI + swap + LUKS → btrfs subvolumes).
 - `config/optin-persistence.nix`: impermanence; `/` is rolled back to `root-blank` on boot, so state that must survive goes under `/persist`.
 - `modules/`: HM modules (`dev/`, `desktop/`, `apps/`), wired up in `modules/default.nix`.

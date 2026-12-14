@@ -214,7 +214,7 @@ in {
   wayland.windowManager.hyprland = {
     enable = true;
     package = null;
-    # Portals are configured system-wide in config/base.nix.
+    # Portals are configured system-wide in config/workstation.nix.
     portalPackage = null;
     configType = "lua";
     xwayland.enable = true;

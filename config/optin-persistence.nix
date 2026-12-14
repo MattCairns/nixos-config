@@ -71,36 +71,28 @@
     '';
   };
 
-  environment.persistence = {
-    "/persist" = {
-      directories = [
-        "/var/lib/NetworkManager"
-        "/var/lib/tailscale"
-        "/var/lib/bluetooth"
-        "/var/lib/blueman"
-        "/var/lib/fprint"
-        "/var/lib/docker"
-        "/etc/NetworkManager"
-        "/etc/ssh"
-        "/var/lib/nixos"
-        "/var/lib/libvirt"
-        "/var/lib/waydroid"
-        # Timers plus credential.secret, which encrypts libvirt's secrets key.
-        "/var/lib/systemd"
-        # DynamicUser services keep state here (e.g. Ollama models).
-        {
-          directory = "/var/lib/private";
-          mode = "0700";
-        }
-      ];
-      files = [
-      ];
-    };
-  };
+  environment.persistence."/persist".directories = [
+    "/var/lib/NetworkManager"
+    "/var/lib/tailscale"
+    "/var/lib/bluetooth"
+    "/var/lib/blueman"
+    "/var/lib/fprint"
+    "/var/lib/docker"
+    "/etc/NetworkManager"
+    "/etc/ssh"
+    "/var/lib/nixos"
+    "/var/lib/libvirt"
+    "/var/lib/waydroid"
+    # Timers plus credential.secret, which encrypts libvirt's secrets key.
+    "/var/lib/systemd"
+    # DynamicUser services keep state here (e.g. Ollama models).
+    {
+      directory = "/var/lib/private";
+      mode = "0700";
+    }
+  ];
 
-  environment.etc = {
-    machine-id.source = "/persist/etc/machine-id";
-  };
+  environment.etc.machine-id.source = "/persist/etc/machine-id";
 
   programs.fuse.userAllowOther = true;
 

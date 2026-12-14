@@ -24,10 +24,6 @@
 }: let
   # optin-persistence.nix's rollback unit depends on dev-mapper-enc.device.
   luksName = "enc";
-  btrfsMountOptions = [
-    "compress=zstd"
-    "noatime"
-  ];
 in {
   assertions = [
     {
@@ -75,28 +71,17 @@ in {
                 content = {
                   type = "btrfs";
                   extraArgs = ["-f"];
-                  subvolumes = {
-                    "/root" = {
-                      mountpoint = "/";
-                      mountOptions = btrfsMountOptions;
+                  subvolumes =
+                    lib.mapAttrs (_: mountpoint: {
+                      inherit mountpoint;
+                      mountOptions = ["compress=zstd" "noatime"];
+                    }) {
+                      "/root" = "/";
+                      "/home" = "/home";
+                      "/nix" = "/nix";
+                      "/persist" = "/persist";
+                      "/log" = "/var/log";
                     };
-                    "/home" = {
-                      mountpoint = "/home";
-                      mountOptions = btrfsMountOptions;
-                    };
-                    "/nix" = {
-                      mountpoint = "/nix";
-                      mountOptions = btrfsMountOptions;
-                    };
-                    "/persist" = {
-                      mountpoint = "/persist";
-                      mountOptions = btrfsMountOptions;
-                    };
-                    "/log" = {
-                      mountpoint = "/var/log";
-                      mountOptions = btrfsMountOptions;
-                    };
-                  };
                   # Create the read-only root-blank snapshot used by optin-persistence.nix
                   # to roll back / to a blank state on every boot.
                   # The guard makes this idempotent if disko is re-run.

@@ -45,29 +45,19 @@
     hyprwhspr.url = "github:goodroot/hyprwhspr";
   };
 
-  outputs = inputs @ {
-    nixpkgs,
-    home-manager,
-    ...
-  }: let
-    user = "matthew";
+  outputs = inputs @ {nixpkgs, ...}: let
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
-    installDesktop = pkgs.callPackage ./scripts/install-desktop.nix {};
   in {
-    packages.x86_64-linux = {
-      install-desktop = installDesktop;
+    # `nix run .#install-desktop` (or plain `nix run`) runs the desktop installer.
+    packages.x86_64-linux = rec {
+      install-desktop = pkgs.callPackage ./machines/desktop/install.nix {};
       hypruse = pkgs.callPackage ./modules/dev/hypruse/package.nix {};
-    };
-    apps.x86_64-linux = rec {
-      install-desktop = {
-        type = "app";
-        program = "${installDesktop}/bin/install-desktop";
-      };
       default = install-desktop;
     };
 
     nixosConfigurations = import ./machines {
-      inherit inputs nixpkgs home-manager user;
+      inherit inputs;
+      user = "matthew";
     };
 
     formatter.x86_64-linux = pkgs.alejandra;

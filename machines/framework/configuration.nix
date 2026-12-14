@@ -173,16 +173,12 @@ in {
 
   services = {
     # Configure keymap in X11
-    xserver.xkb = {
-      layout = "us";
-    };
+    xserver.xkb.layout = "us";
 
     ollama = {
       enable = true;
       package = pkgs.ollama;
-      environmentVariables = {
-        OLLAMA_CONTEXT_LENGTH = "65536";
-      };
+      environmentVariables.OLLAMA_CONTEXT_LENGTH = "65536";
       loadModels = ["qwen3:8b"];
     };
 
@@ -217,54 +213,14 @@ in {
   # input between this laptop (DisplayPort via dock) and the desktop (HDMI).
   hardware.i2c.enable = true;
 
-  fileSystems = {
-    "/mnt/appdata" = {
-      device = "192.168.1.10:/mnt/user/appdata";
+  # Shares on nas (Unraid). rag is the Docling RAG tree (inbox/ archive/
+  # rag-markdown/); the share must have NFS export enabled on nas.
+  fileSystems = lib.genAttrs' ["appdata" "Media" "Photos" "rag" "backup"] (share:
+    lib.nameValuePair "/mnt/${share}" {
+      device = "192.168.1.10:/mnt/user/${share}";
       fsType = "nfs";
-      options = [
-        "x-systemd.automount"
-        "noauto"
-      ];
-    };
-    "/mnt/Media" = {
-      device = "192.168.1.10:/mnt/user/Media";
-      fsType = "nfs";
-      options = [
-        "rw"
-        "x-systemd.automount"
-        "noauto"
-      ];
-    };
-    "/mnt/Photos" = {
-      device = "192.168.1.10:/mnt/user/Photos";
-      fsType = "nfs";
-      options = [
-        "rw"
-        "x-systemd.automount"
-        "noauto"
-      ];
-    };
-
-    # Docling RAG tree (inbox/ archive/ rag-markdown/); the share must have NFS export enabled on nas.
-    "/mnt/rag" = {
-      device = "192.168.1.10:/mnt/user/rag";
-      fsType = "nfs";
-      options = [
-        "rw"
-        "x-systemd.automount"
-        "noauto"
-      ];
-    };
-
-    "/mnt/backup" = {
-      device = "192.168.1.10:/mnt/user/backup";
-      fsType = "nfs";
-      options = [
-        "x-systemd.automount"
-        "noauto"
-      ];
-    };
-  };
+      options = ["rw" "x-systemd.automount" "noauto"];
+    });
 
   # Relay markv's NInfer (reachable here over Tailscale) to the LAN so
   # paperless-ngx on nas (192.168.1.10) can use it as an AI backend.

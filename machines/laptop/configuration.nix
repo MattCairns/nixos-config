@@ -11,28 +11,11 @@ in {
   imports = [./hardware-configuration.nix];
 
   # Barebones headless ThinkPad whose only job is to be the wifi gateway for
-  # "sun" (see the proxy-ARP notes below) and to be reachable over ssh. Persisted
-  # state (wifi profiles, ssh host keys, tailscale) comes from
-  # config/optin-persistence.nix, wired up in machines/default.nix.
+  # "sun" (see the proxy-ARP notes below) and to be reachable over ssh. Boot,
+  # users, nix and persisted state (wifi profiles, ssh host keys, tailscale)
+  # come from config/core.nix.
 
   networking.hostName = "laptop";
-
-  time.timeZone = "America/Vancouver";
-  i18n.defaultLocale = "en_CA.UTF-8";
-
-  boot = {
-    loader = {
-      timeout = 1;
-      efi.canTouchEfiVariables = true;
-      systemd-boot.enable = true;
-    };
-    # Root is only visible after LUKS unlock; don't drop to emergency mode
-    # if the password takes longer than the default 90s device timeout.
-    initrd.systemd.settings.Manager.DefaultDeviceTimeoutSec = "infinity";
-  };
-
-  # iwlwifi firmware.
-  hardware.enableRedistributableFirmware = true;
 
   # The swap partition is enough; "/" is rolled back every boot, so the
   # swapfile from hardware-configuration.nix would be recreated (16 GiB of
@@ -59,42 +42,19 @@ in {
   systemd.services.sshd-keygen.unitConfig.RequiresMountsFor = ["/etc/ssh"];
   services.tailscale.enable = true;
 
-  users.users.${user} = {
-    isNormalUser = true;
-    description = "Matthew Cairns";
-    extraGroups = ["wheel" "networkmanager"];
-    hashedPasswordFile = "/persist/passwords/${user}";
-    # Same keys as the framework laptop.
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC1qMj3QQYsUCzTaEzOembl/EC9uk4s9e5wWaiRUklau ha@cairns.pro"
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMtxf6vcdvDoSx1IUtboLcK+EACy5H2E90apGqdHAyDe mattrcairns@gmail.com"
-    ];
-  };
-  users.users.root.hashedPasswordFile = "/persist/passwords/root";
+  # Same keys as the framework laptop.
+  users.users.${user}.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC1qMj3QQYsUCzTaEzOembl/EC9uk4s9e5wWaiRUklau ha@cairns.pro"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMtxf6vcdvDoSx1IUtboLcK+EACy5H2E90apGqdHAyDe mattrcairns@gmail.com"
+  ];
 
   # Deploy from the framework: `nixos-rebuild --flake .#laptop --target-host
-  # laptop --use-remote-sudo`. Same rules as config/base.nix.
-  nix.settings = {
-    experimental-features = ["nix-command" "flakes"];
-    trusted-users = ["root" user];
-  };
+  # laptop --use-remote-sudo`.
   nix.gc = {
     automatic = true;
     dates = "weekly";
     options = "--delete-older-than 14d";
   };
-  security.sudo.extraRules = [
-    {
-      commands = [
-        {
-          command = "/run/current-system/sw/bin/nixos-rebuild";
-          options = ["NOPASSWD"];
-        }
-      ];
-      users = [user];
-    }
-  ];
-
   environment.systemPackages = with pkgs; [git vim tcpdump];
 
   networking = {
