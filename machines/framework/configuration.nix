@@ -44,7 +44,7 @@
     fi
   '';
 in {
-  imports = [./hardware-configuration.nix ./rag-inbox.nix];
+  imports = [./hardware-configuration.nix ./rag-inbox.nix ./plane.nix];
 
   users.groups.i2c.members = [user]; # ddcutil, see hardware.i2c below
   users.users.${user}.openssh.authorizedKeys.keys = [

@@ -4,6 +4,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }: let
@@ -34,6 +35,34 @@
     export ACTUAL_DATA_DIR="${config.xdg.cacheHome}/actual-mcp"
     mkdir -p "$ACTUAL_DATA_DIR"
     exec ${npx} -y actual-mcp@1.15.1 --enable-write
+  '';
+
+  # Self-hosted Plane on framework (machines/framework/plane.nix). Its API always
+  # needs a token, so on first run mint one for the oldest workspace's owner
+  # straight from the local container and cache it; delete the cache to re-mint.
+  plane = pkgs.writeShellScript "plane-mcp" ''
+    set -eu
+    cache="${config.xdg.stateHome}/plane-mcp/env"
+    if [ ! -s "$cache" ]; then
+      out=$(${pkgs.docker}/bin/docker exec -w /app/backend plane sh -c '
+        [ -f /app/plane.env ] && set -a && . /app/plane.env && set +a
+        python manage.py shell -c "
+    from plane.db.models import Workspace, APIToken
+    ws = Workspace.objects.order_by(\"created_at\").first()
+    if ws is None:
+        raise SystemExit(\"No Plane workspace yet: create one in Plane\")
+    t = APIToken.objects.filter(workspace=ws, user=ws.owner, label=\"claude-mcp\", is_active=True).first() or APIToken.objects.create(workspace=ws, user=ws.owner, label=\"claude-mcp\")
+    print(\"PLANE_MCP\", ws.slug, t.token)
+    "' | ${pkgs.gnugrep}/bin/grep '^PLANE_MCP ')
+      mkdir -p "$(dirname "$cache")"
+      set -- $out
+      (umask 077; printf 'PLANE_WORKSPACE_SLUG=%s\nPLANE_API_KEY=%s\n' "$2" "$3" > "$cache")
+    fi
+    set -a
+    . "$cache"
+    set +a
+    export PLANE_BASE_URL=http://127.0.0.1
+    exec ${pkgs.uv}/bin/uvx --python ${pkgs.python3}/bin/python3 plane-mcp-server==0.3.7 stdio
   '';
 
   executorRules = ''
@@ -85,19 +114,23 @@ in {
         executor = executorRules;
         rag = ragRules;
       };
-      mcpServers = {
-        nixos = {
-          command = lib.head nixos;
-          args = lib.tail nixos;
+      mcpServers =
+        {
+          nixos = {
+            command = lib.head nixos;
+            args = lib.tail nixos;
+          };
+          atlassian = http atlassian;
+          # Scholarly works search; OAuth sign-in at openalex.org on first use (/mcp).
+          openalex = http "https://mcp.openalex.org/mcp";
+          playwright = stdio playwright;
+          executor = http executor;
+          devtools = http devtools;
+          rag = http rag;
+        }
+        // lib.optionalAttrs (osConfig.virtualisation.oci-containers.containers ? plane) {
+          plane = stdio "${plane}";
         };
-        atlassian = http atlassian;
-        # Scholarly works search; OAuth sign-in at openalex.org on first use (/mcp).
-        openalex = http "https://mcp.openalex.org/mcp";
-        playwright = stdio playwright;
-        executor = http executor;
-        devtools = http devtools;
-        rag = http rag;
-      };
     };
 
     opencode.settings.mcp = {
