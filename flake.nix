@@ -51,7 +51,7 @@
     # `nix run .#install-desktop` (or plain `nix run`) runs the desktop installer.
     packages.x86_64-linux = rec {
       install-desktop = pkgs.callPackage ./machines/desktop/install.nix {};
-      hypruse = pkgs.callPackage ./modules/dev/hypruse/package.nix {};
+      hypruse = pkgs.callPackage ./modules/ai/hypruse.nix {};
       default = install-desktop;
     };
 

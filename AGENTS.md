@@ -15,8 +15,9 @@ Defined in `machines/default.nix`:
 - `config/home.nix`: shared HM settings and package list; imports `modules/`.
 - `config/disko.nix`: reusable disk layout (EFI + swap + LUKS → btrfs subvolumes).
 - `config/optin-persistence.nix`: impermanence; `/` is rolled back to `root-blank` on boot, so state that must survive goes under `/persist`.
-- `modules/`: HM modules (`shell/`, `dev/`, `desktop/`, `apps/`), wired up in `modules/default.nix`.
-- `modules/dev/skills/`: agent skills shared by Claude Code and opencode.
+- `modules/`: HM modules (`shell/`, `ai/`, `desktop/`, `apps/`), wired up in `modules/default.nix`.
+- `modules/ai/`: Claude Code (+ the `claude-home` profile), Codex, opencode, pi, skills. `ai/mcp.nix` wires every MCP server to the agents that use it.
+- `modules/lib.nix`: `my.mutableJson.<path>`, deep-merged into JSON files that apps also write. With `my.codexMcp` (`ai/codex.nix`) and `my.claudeHome.mcpServers` (`ai/claude-code.nix`), use these instead of hand-written activation scripts.
 - `scripts/*.nix`: `{pkgs}: writeShellScriptBin ...` scripts, added to `home.packages` via `callPackage` in `config/home.nix`. `scripts/bin/` is linked to `~/.config/bin`.
 
 ## Secrets

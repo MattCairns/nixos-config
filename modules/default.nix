@@ -1,21 +1,19 @@
 {
   imports = [
+    ./lib.nix
     ./shell
     ./shell/git.nix
     ./shell/tmux.nix
     ./shell/herdr
     ./shell/nixvim.nix
     ./shell/ghostty.nix
-    ./dev/claude-code
-    ./dev/claude-home
-    ./dev/hypruse
-    ./dev/actual-mcp
-    ./dev/blender-mcp
-    ./dev/executor
-    ./dev/rag-mcp
-    ./dev/opencode
-    ./dev/pi
-    ./dev/opencodereview
+    ./ai/claude-code.nix
+    ./ai/codex.nix
+    ./ai/opencode.nix
+    ./ai/opencodereview.nix
+    ./ai/pi
+    ./ai/mcp.nix
+    ./ai/blender.nix
     ./desktop/noctalia
     ./desktop/hyprland
     ./desktop/ha-notify

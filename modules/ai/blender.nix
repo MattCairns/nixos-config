@@ -1,11 +1,4 @@
-{
-  inputs,
-  lib,
-  pkgs,
-  ...
-}: let
-  codex = inputs.codex.packages.${pkgs.stdenv.hostPlatform.system}.default;
-
+{pkgs, ...}: let
   # MCP for Blender (github.com/ahujasid/mcp-for-blender): an MCP server that talks to
   # a socket server (localhost:9876) run by a Blender addon. Keep both on one release.
   serverVersion = "2.3.1";
@@ -51,9 +44,5 @@ in {
     command = ["${server}"];
   };
 
-  # Merge into Codex's mutable config; re-add so the entry follows the store path.
-  home.activation.blenderMcpCodex = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    run ${codex}/bin/codex mcp remove blender >/dev/null 2>&1 || true
-    run ${codex}/bin/codex mcp add blender -- ${server}
-  '';
+  my.codexMcp.blender = ["--" "${server}"];
 }

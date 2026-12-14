@@ -55,7 +55,7 @@
   # Wire up the herdr agent-status hook in Claude Code (vendored from
   # `herdr integration install claude`, herdr 0.9.5 / integration v11).
   # Replace our hooks on activation so their store paths follow upgrades.
-  home.activation.herdrClaudeHook = lib.hm.dag.entryAfter ["claudeCodeSettings"] ''
+  home.activation.herdrClaudeHook = lib.hm.dag.entryAfter ["mutableJson"] ''
     settings_path="$HOME/.claude/settings.json"
     if [ -f "$settings_path" ]; then
       tmp_out=$(${pkgs.coreutils}/bin/mktemp)

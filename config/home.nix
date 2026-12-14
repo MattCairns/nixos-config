@@ -16,10 +16,6 @@
       "${pkgs.at-spi2-core}/lib/girepository-1.0:${pkgs.gobject-introspection}/lib/girepository-1.0"
     ];
   };
-  codex = inputs.codex.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  homeAssistantMcp = pkgs.writeShellScript "home-assistant-mcp" ''
-    exec ${pkgs.nodejs}/bin/npx -y mcp-remote@0.16.0 "$(cat ${config.sops.secrets."ha-mcp-url".path})" --allow-http
-  '';
   workFirefoxBrowser = pkgs.writeShellScriptBin "firefox-work" ''
     exec ${pkgs.firefox}/bin/firefox -P work --name=firefox-work "$@"
   '';
@@ -70,17 +66,6 @@ in {
     ../modules
   ];
 
-  # Merge into Codex's mutable config; re-add so the entry follows the store path.
-  home.activation.playwrightCodex = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    run ${codex}/bin/codex mcp remove playwright >/dev/null 2>&1 || true
-    run ${codex}/bin/codex mcp add playwright -- ${lib.getExe pkgs.playwright-mcp}
-  '';
-
-  home.activation.homeAssistantCodex = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    run ${codex}/bin/codex mcp remove homeAssistant >/dev/null 2>&1 || true
-    run ${codex}/bin/codex mcp add homeAssistant -- ${homeAssistantMcp}
-  '';
-
   # hyprwhspr keeps its config writable for app and CLI settings.
   home.activation.hyprwhsprSettings = lib.hm.dag.entryAfter ["linkGeneration"] ''
     run ${mergeHyprwhsprSettings} ${lib.escapeShellArg "${config.xdg.configHome}/hyprwhspr/config.json"}
@@ -90,8 +75,6 @@ in {
     age.sshKeyPaths = ["${config.home.homeDirectory}/.ssh/id_ed25519"];
     defaultSopsFile = ../secrets/secrets.yaml;
     secrets = {
-      context7-token = {};
-      ha-mcp-url = {};
       ha-ntfy-topic = {};
       # Fine-grained: Code Download + Package Read on open-ocean-robotics (git + uv/PyPI registries).
       gitlab-netrc-token = {};
@@ -207,7 +190,6 @@ in {
         alejandra
         black
 
-        codex
         bubblewrap
       ]
       ++ map (script: pkgs.callPackage script {}) [
@@ -221,7 +203,6 @@ in {
         ../scripts/fs-diff.nix
         ../scripts/oor-bw-pw.nix
         ../scripts/open-git.nix
-        ../scripts/claude-home.nix
       ];
 
     pointerCursor = {

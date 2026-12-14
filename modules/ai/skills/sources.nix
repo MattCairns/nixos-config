@@ -1,4 +1,5 @@
-{pkgs}: rec {
+# Skill name -> dir, shared by Claude Code and opencode.
+{pkgs}: let
   mattPocock = pkgs.fetchFromGitHub {
     owner = "mattpocock";
     repo = "skills";
@@ -23,22 +24,21 @@
     rev = "d48bfca52a2424b7f17c0de1d718e0c3b9d8f223";
     hash = "sha256-h3rF861xsnhPjI8NTcav6hoTkaU7mFk96eH92hglVqE=";
   };
-  # Skill name -> dir, shared by Claude Code and opencode.
-  sharedSkills =
-    {
-      asd-ste100 = "${asdSte100}";
-      domain-modeling = "${mattPocock}/skills/engineering/domain-modeling";
-      grill-with-docs = "${mattPocock}/skills/engineering/grill-with-docs";
-      grilling = "${mattPocock}/skills/productivity/grilling";
-      tuicr = "${./tuicr}";
-      typesafe-ai = "${typesafeAi}/skills/typesafe-ai";
-    }
-    // pkgs.lib.genAttrs [
-      "ponytail"
-      "ponytail-audit"
-      "ponytail-debt"
-      "ponytail-gain"
-      "ponytail-help"
-      "ponytail-review"
-    ] (name: "${ponytail}/skills/${name}");
-}
+in
+  {
+    asd-ste100 = "${asdSte100}";
+    domain-modeling = "${mattPocock}/skills/engineering/domain-modeling";
+    grill-with-docs = "${mattPocock}/skills/engineering/grill-with-docs";
+    grilling = "${mattPocock}/skills/productivity/grilling";
+    pdf = "${./pdf}";
+    tuicr = "${./tuicr}";
+    typesafe-ai = "${typesafeAi}/skills/typesafe-ai";
+  }
+  // pkgs.lib.genAttrs [
+    "ponytail"
+    "ponytail-audit"
+    "ponytail-debt"
+    "ponytail-gain"
+    "ponytail-help"
+    "ponytail-review"
+  ] (name: "${ponytail}/skills/${name}")
