@@ -17,6 +17,13 @@
         custom_palette = "tokyo-night-moon";
       };
 
+      # hyprwhspr status widget. `hyprwhspr noctalia install` puts the plugin code in
+      # ~/.local/share/noctalia/plugins; this enables it and places it on the bar.
+      plugins.enabled = ["goodroot/noctwhspr"];
+      widget.hyprwhspr.type = "goodroot/noctwhspr:status";
+      # Noctalia's default end lane, with hyprwhspr after the tray.
+      bar.main.end = ["media" "tray" "hyprwhspr" "notifications" "clipboard" "network" "bluetooth" "volume" "brightness" "battery" "control-center" "session"];
+
       wallpaper = {
         directory = "${config.xdg.configHome}/wallpapers";
         default.path = "${config.xdg.configHome}/wallpapers/cliffs.jpg";
