@@ -94,16 +94,12 @@ in {
     };
   };
 
-  # Hub-link gateway role, mirroring machines/framework: when this laptop is
+  # Hub-link gateway role: when this laptop is
   # plugged into the hub with the desktop ("sun"), it provides the desktop
   # internet by proxy-ARP instead of NAT. The desktop keeps its static
   # ${sun}/24 with gateway 192.168.1.1; this laptop answers ARP for
   # 192.168.1.1 on the hub link (and for ${sun} on the wifi side) and
   # routes between wifi and the hub. Upstream is this laptop's wifi.
-  #
-  # Caveat: only ONE laptop should play this role at a time. If framework and
-  # this machine are both on wifi proxy-ARPing ${sun} (or both on the
-  # hub link with 10.42.0.1), ARP conflicts break the desktop's connectivity.
   boot.kernel.sysctl = {
     "net.ipv4.ip_forward" = 1;
     "net.ipv4.conf.all.proxy_arp" = 1;
