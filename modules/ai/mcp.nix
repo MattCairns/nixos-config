@@ -124,6 +124,7 @@ in {
           # Scholarly works search; OAuth sign-in at openalex.org on first use (/mcp).
           openalex = http "https://mcp.openalex.org/mcp";
           playwright = stdio playwright;
+          hypruse = stdio (lib.getExe hypruse) // {env.HYPRUSE_SCREENSHOT_MODE = "image";};
           executor = http executor;
           devtools = http devtools;
           rag = http rag;

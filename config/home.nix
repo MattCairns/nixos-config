@@ -101,6 +101,7 @@ in {
         tuicr
         qwen-code
         antigravity-cli
+        inputs.llm-agents.packages.${system}.dsh
         bubblewrap
 
         # Formatters

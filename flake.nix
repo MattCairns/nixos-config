@@ -41,6 +41,8 @@
       url = "github:aaddrick/claude-desktop-debian";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Not following our nixpkgs, so its packages hit cache.numtide.com.
+    llm-agents.url = "github:numtide/llm-agents.nix";
     # Not following our nixpkgs: its Python overrides (pinned wheels) target its own nixos-26.05.
     hyprwhspr.url = "github:goodroot/hyprwhspr";
   };

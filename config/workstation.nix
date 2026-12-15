@@ -6,37 +6,34 @@
   user,
   ...
 }: let
-  rnnoise_config = {
+  # DeepFilterNet noise suppression on Scarlett input 1, exposed as a separate
+  # "Mic 1 (DeepFilterNet)" source. Pick it in call apps; the default stays raw
+  # Mic 1 so hyprwhspr gets unfiltered audio. Passive: it only runs while recorded from.
+  denoiseConfig = {
     "context.modules" = [
       {
         "name" = "libpipewire-module-filter-chain";
         "args" = {
-          "node.description" = "Noise Canceling source";
-          "media.name" = "Noise Canceling source";
+          "node.description" = "Mic 1 (DeepFilterNet)";
+          "media.name" = "Mic 1 (DeepFilterNet)";
           "filter.graph" = {
             "nodes" = [
               {
                 "type" = "ladspa";
-                "name" = "rnnoise";
-                "plugin" = "librnnoise_ladspa";
-                "label" = "noise_suppressor_stereo";
-                "control" = {
-                  "VAD Threshold (%)" = 85.0;
-                };
+                "name" = "deepfilter";
+                "plugin" = "libdeep_filter_ladspa";
+                "label" = "deep_filter_mono";
               }
             ];
           };
-          "audio.position" = [
-            "FL"
-            "FR"
-          ];
+          "audio.position" = ["MONO"];
           "capture.props" = {
-            "node.name" = "effect_input.rnnoise";
+            "node.name" = "effect_input.deepfilter";
             "node.passive" = true;
-            "node.target" = "alsa_input.usb-Focusrite_Scarlett_2i2_USB-00.HiFi__Mic1__source";
+            "target.object" = "alsa_input.usb-Focusrite_Scarlett_2i2_USB-00.HiFi__Mic1__source";
           };
           "playback.props" = {
-            "node.name" = "effect_output.rnnoise";
+            "node.name" = "effect_output.deepfilter";
             "media.class" = "Audio/Source";
           };
         };
@@ -125,11 +122,13 @@ in {
         "https://cache.nixos.org"
         "https://mattcairns-cachix.cachix.org"
         "https://noctalia.cachix.org"
+        "https://cache.numtide.com"
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
         "mattcairns-cachix.cachix.org-1:bl0XYmyFCxApUSk4Eo9xAqjI7HeWBym1arunM4hLvHQ="
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+        "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       ];
     };
   };
@@ -318,8 +317,8 @@ in {
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      extraLadspaPackages = [pkgs.rnnoise-plugin];
-      extraConfig.pipewire."99-input-denoising" = rnnoise_config;
+      extraLadspaPackages = [pkgs.deepfilternet];
+      extraConfig.pipewire."99-input-denoising" = denoiseConfig;
     };
 
     syncthing = {
@@ -330,6 +329,11 @@ in {
       inherit user;
     };
   };
+
+  # hyprwhspr runs on its own nixpkgs (older glibc), so it can't load the system radv,
+  # whose LLVM needs our newer glibc, and whisper silently falls back to CPU.
+  # Point it at radv from its own nixpkgs instead.
+  systemd.user.services.hyprwhspr.environment.VK_DRIVER_FILES = "${inputs.hyprwhspr.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.mesa}/share/vulkan/icd.d/radeon_icd.x86_64.json";
 
   xdg.portal = {
     enable = true;
