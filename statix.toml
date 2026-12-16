@@ -1,0 +1,3 @@
+# Dotted keys split across sections (with comments between them) are the
+# house style, and generated hardware-configuration.nix files use them too.
+disabled = ["repeated_keys"]
