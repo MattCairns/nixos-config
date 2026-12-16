@@ -20,4 +20,6 @@ in {
   laptop = mkHost [./laptop/configuration.nix];
   # Headless office NUC: core only, unencrypted disk, installed with nixos-anywhere.
   office-nuc = mkHost [./office-nuc/configuration.nix];
+  # Headless NUC for the labgrid computers; same setup as office-nuc.
+  lab-nuc = mkHost [./lab-nuc/configuration.nix];
 }
