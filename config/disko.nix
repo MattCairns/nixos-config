@@ -1,5 +1,5 @@
 # Reusable disko module for a single-disk GPT layout:
-#   EFI (vfat) + swap (random-key encrypted) + LUKS -> btrfs subvolumes
+#   EFI (vfat) + swap (random-key encrypted) + LUKS (optional) -> btrfs subvolumes
 #
 # Subvolumes created:
 #   /root      -> /           (ephemeral, rolled back on boot by optin-persistence.nix)
@@ -21,9 +21,37 @@
   lib,
   disk,
   swapSize ? "8G",
+  # false: btrfs straight on the partition, so the host boots unattended.
+  luks ? true,
 }: let
   # optin-persistence.nix's rollback unit depends on dev-mapper-enc.device.
   luksName = "enc";
+  btrfs = device: {
+    type = "btrfs";
+    extraArgs = ["-f"];
+    subvolumes =
+      lib.mapAttrs (_: mountpoint: {
+        inherit mountpoint;
+        mountOptions = ["compress=zstd" "noatime"];
+      }) {
+        "/root" = "/";
+        "/home" = "/home";
+        "/nix" = "/nix";
+        "/persist" = "/persist";
+        "/log" = "/var/log";
+      };
+    # Create the read-only root-blank snapshot used by optin-persistence.nix
+    # to roll back / to a blank state on every boot.
+    # The guard makes this idempotent if disko is re-run.
+    postCreateHook = ''
+      MNTPOINT=$(mktemp -d)
+      mount "${device}" "$MNTPOINT" -o subvol=/
+      trap 'umount "$MNTPOINT"; rm -rf "$MNTPOINT"' EXIT
+      if ! btrfs subvolume show "$MNTPOINT/root-blank" > /dev/null 2>&1; then
+        btrfs subvolume snapshot -r "$MNTPOINT/root" "$MNTPOINT/root-blank"
+      fi
+    '';
+  };
 in {
   assertions = [
     {
@@ -61,42 +89,27 @@ in {
               };
             };
           }
-          // {
-            luks = {
-              size = "100%";
-              content = {
-                type = "luks";
-                name = luksName;
-                settings.allowDiscards = true;
+          // (
+            if luks
+            then {
+              luks = {
+                size = "100%";
                 content = {
-                  type = "btrfs";
-                  extraArgs = ["-f"];
-                  subvolumes =
-                    lib.mapAttrs (_: mountpoint: {
-                      inherit mountpoint;
-                      mountOptions = ["compress=zstd" "noatime"];
-                    }) {
-                      "/root" = "/";
-                      "/home" = "/home";
-                      "/nix" = "/nix";
-                      "/persist" = "/persist";
-                      "/log" = "/var/log";
-                    };
-                  # Create the read-only root-blank snapshot used by optin-persistence.nix
-                  # to roll back / to a blank state on every boot.
-                  # The guard makes this idempotent if disko is re-run.
-                  postCreateHook = ''
-                    MNTPOINT=$(mktemp -d)
-                    mount "/dev/mapper/${luksName}" "$MNTPOINT" -o subvol=/
-                    trap 'umount "$MNTPOINT"; rm -rf "$MNTPOINT"' EXIT
-                    if ! btrfs subvolume show "$MNTPOINT/root-blank" > /dev/null 2>&1; then
-                      btrfs subvolume snapshot -r "$MNTPOINT/root" "$MNTPOINT/root-blank"
-                    fi
-                  '';
+                  type = "luks";
+                  name = luksName;
+                  settings.allowDiscards = true;
+                  content = btrfs "/dev/mapper/${luksName}";
                 };
               };
-            };
-          };
+            }
+            else {
+              # Partition label is disk-main-root; see my.persistence.rootDevice.
+              root = {
+                size = "100%";
+                content = btrfs "/dev/disk/by-partlabel/disk-main-root";
+              };
+            }
+          );
       };
     };
   };

@@ -37,9 +37,6 @@ in {
       PermitRootLogin = "no";
     };
   };
-  # /etc/ssh is bind-mounted from /persist. Without this ordering a live
-  # switch can start sshd-keygen before the mount and mint throwaway host keys.
-  systemd.services.sshd-keygen.unitConfig.RequiresMountsFor = ["/etc/ssh"];
   services.tailscale.enable = true;
 
   # Same keys as the framework laptop.
