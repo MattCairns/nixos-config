@@ -8,6 +8,11 @@
   ...
 }: let
   home = config.home.homeDirectory;
+  # No Co-Authored-By trailer or PR footer from either profile.
+  attribution = {
+    commit = "";
+    pr = "";
+  };
   # claude mcp add writes an explicit type; do the same for stdio servers.
   withTypes = lib.mapAttrs (_: server:
     if server ? command
@@ -60,10 +65,7 @@ in {
           DISABLE_TELEMETRY = "1";
           DISABLE_ERROR_REPORTING = "1";
         };
-        attribution = {
-          commit = "";
-          pr = "";
-        };
+        inherit attribution;
         permissions = {
           defaultMode = "plan";
           blockReadsOutsideWorkingDirectories = false;
@@ -77,6 +79,7 @@ in {
         };
         enabledPlugins."unifi-network@unifi-plugins" = true;
       };
+      "${home}/.claude-home/settings.json" = {inherit attribution;};
       "${home}/.claude-home/.claude.json".mcpServers =
         withTypes (config.programs.claude-code.mcpServers // config.my.claudeHome.mcpServers);
     };
