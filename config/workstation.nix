@@ -204,8 +204,8 @@ in {
       # Enable AVX2/FMA/F16C and Vulkan GPU offload: 3s clip 5.1s -> 0.1s on the 780M.
       package = options.services.hyprwhspr.package.default.override {
         callPackage = fn: args:
-        # Upstream's pinned Click wheel reaches torch via fsspec's test deps, so torch
-        # misses the cache and builds from source. Stock fsspec restores the cached torch.
+          # Upstream's pinned Click wheel reaches torch via fsspec's test deps, so torch
+          # misses the cache and builds from source. Stock fsspec restores the cached torch.
           if baseNameOf fn == "cohere-python.nix"
           then let
             inherit (args) python313;

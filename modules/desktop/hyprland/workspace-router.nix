@@ -12,11 +12,11 @@
   toLua = lib.generators.toLua {multiline = false;};
   migrateAll = profile:
     lib.concatStrings (lib.concatLists (lib.mapAttrsToList (_: app:
-      map (class: ''
-        migrate_windows "${class}" "${toString app.${profile}}"
-      '')
-      app.classes)
-    layout));
+        map (class: ''
+          migrate_windows "${class}" "${toString app.${profile}}"
+        '')
+        app.classes)
+      layout));
 in
   pkgs.writeShellScriptBin "hypr-workspace-router" ''
     set -uo pipefail
