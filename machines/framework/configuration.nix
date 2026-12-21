@@ -110,6 +110,11 @@ in {
     };
   };
 
+  # AMD host: the generated hardware-configuration.nix also lists kvm-intel,
+  # which systemd-modules-load fails to insert every boot (VMX not
+  # supported). mkForce, since list options merge rather than override.
+  boot.kernelModules = lib.mkForce ["kvm-amd"];
+
   # Kernel parameters for better AMD graphics suspend/resume
   boot.kernelParams = [
     "amdgpu.dc=1" # Enable Display Core for better display handling
