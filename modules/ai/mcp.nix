@@ -65,6 +65,9 @@
     exec ${pkgs.uv}/bin/uvx --python ${pkgs.python3}/bin/python3 plane-mcp-server==0.3.7 stdio
   '';
 
+  # Plane only runs on hosts with the container (framework).
+  hasPlane = osConfig.virtualisation.oci-containers.containers ? plane;
+
   executorRules = ''
     # Executor tools
 
@@ -129,7 +132,7 @@ in {
           devtools = http devtools;
           rag = http rag;
         }
-        // lib.optionalAttrs (osConfig.virtualisation.oci-containers.containers ? plane) {
+        // lib.optionalAttrs hasPlane {
           plane = stdio "${plane}";
         };
     };
@@ -172,10 +175,19 @@ in {
 
     # pi and Claude Desktop edit these files themselves, so merge rather than own them.
     mutableJson = {
-      "${config.programs.pi-coding-agent.configDir}/mcp.json".mcpServers.rag = {
-        url = rag;
-        description = "Search Matthew's document library: work documents and research papers";
-      };
+      "${config.programs.pi-coding-agent.configDir}/mcp.json".mcpServers =
+        {
+          rag = {
+            url = rag;
+            description = "Search Matthew's document library: work documents and research papers";
+          };
+        }
+        // lib.optionalAttrs hasPlane {
+          plane = {
+            command = "${plane}";
+            description = "Self-hosted Plane on framework: projects, work items, cycles and pages";
+          };
+        };
       "${config.xdg.configHome}/Claude/claude_desktop_config.json".mcpServers.executor = {
         command = npx;
         args = lib.tail (mcpRemote executor);
