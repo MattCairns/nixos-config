@@ -1,21 +1,70 @@
 name: update-flake-lock
+
+# Weekly: update every flake input, run the full CI on the result, and
+# fast-forward master only if it passes. Everything runs in this workflow
+# because PRs and pushes made with GITHUB_TOKEN don't trigger other workflows.
 on:
-  workflow_dispatch: # allows manual triggering
+  workflow_dispatch:
   schedule:
-    - cron: '0 0 * * 0' # runs weekly on Sunday at 00:00
+    - cron: "0 0 * * 0" # Sundays 00:00 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-flake-lock
+  cancel-in-progress: false
 
 jobs:
-  lockfile:
+  update:
+    name: Update flake.lock
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Update inputs and push to the flake-update branch
+        id: update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          nix flake update --commit-lock-file \
+            --option commit-lock-file-summary "chore: Update flake inputs"
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git push --force origin HEAD:refs/heads/flake-update
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  ci:
+    name: CI
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: flake-update
+    secrets: inherit
+
+  merge:
+    name: Fast-forward master
+    needs: ci
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
-      - name: Update flake.lock
-        uses: DeterminateSystems/update-flake-lock@main
+        uses: actions/checkout@v4
         with:
-          pr-title: "chore: Update flake.lock" # Title of PR to be created
-          pr-labels: |                  # Labels to be set on the PR
-            dependencies
-            automated
+          ref: flake-update
+          fetch-depth: 0
+
+      # Not --force: if master moved since the update started, this fails and
+      # next week's run starts again from the new master.
+      - name: Push to master
+        run: |
+          git push origin HEAD:refs/heads/master
+          git push origin --delete flake-update

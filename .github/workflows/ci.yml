@@ -8,6 +8,13 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+  # update-flake-lock runs this on its branch before moving master.
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to check out
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -24,6 +31,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31
@@ -56,6 +65,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31
