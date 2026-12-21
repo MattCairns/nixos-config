@@ -16,9 +16,10 @@
     fi
   '';
 in {
-  xdg.dataFile."pywhispercpp/models/ggml-large-v3-turbo.bin".source = pkgs.fetchurl {
-    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin";
-    hash = "sha256-H8cPd0046xaZk6w5Huo1fvR8iHV+9y7llDh5t+jivGk=";
+  # 8-bit turbo: same output as f16 in tests, ~0.1s faster on the 780M.
+  xdg.dataFile."pywhispercpp/models/ggml-large-v3-turbo-q8_0.bin".source = pkgs.fetchurl {
+    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin";
+    hash = "sha256-MX62nBFnPJ3h4fDUWbJTmZgE7HGsTCPBfs9fviTiWaE=";
   };
 
   # hyprwhspr keeps its config writable for app and CLI settings.
@@ -26,7 +27,9 @@ in {
     # Super+D in Hyprland drives recording; hyprwhspr doesn't grab keys itself.
     external_bindings = true;
     language = "en";
-    model = "large-v3-turbo";
+    model = "large-v3-turbo-q8_0";
+    # Beam search (5 beams) cost ~0.1-0.2s per clip for no change in tested output.
+    sampling_strategy = "greedy";
     # Silero VAD pads segment ends but not starts, so it clipped the first word.
     # Explicitly false: mutableJson only merges, so dropping the key would leave it on.
     pywhispercpp_use_vad = false;
@@ -55,7 +58,7 @@ in {
     stamp="${config.xdg.stateHome}/hyprwhspr-managed.sha256"
     new=${builtins.hashString "sha256" (builtins.toJSON config.my.mutableJson.${configFile})}
     if [ "$(cat "$stamp" 2>/dev/null)" != "$new" ]; then
-      run systemctl --user try-restart hyprwhspr.service || true
+      run ${pkgs.systemd}/bin/systemctl --user try-restart hyprwhspr.service || true
       run mkdir -p "$(dirname "$stamp")"
       run --quiet sh -c 'echo "$1" > "$2"' _ "$new" "$stamp"
     fi
