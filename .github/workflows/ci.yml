@@ -52,7 +52,9 @@ jobs:
   build:
     name: Build ${{ matrix.host }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A warm Cachix build takes ~35 min. Input updates can rebuild hyprwhspr's
+    # Python stack (transformers, pywhispercpp) from source, which runs past 45.
+    timeout-minutes: 120
     needs: checks
     strategy:
       fail-fast: false
