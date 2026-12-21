@@ -43,6 +43,22 @@
       ddc setvcp 60 "$(cat "$state" 2>/dev/null || echo x0f)"
     fi
   '';
+
+  # The desktop "sun" is only reachable over the dock ethernet link, so while
+  # the laptop is undocked ssh fails instantly and Restart=always fail-loops,
+  # flooding the journal (~10k failures/day). Wait for the desktop to answer
+  # before opening the tunnel instead.
+  strataTunnel = pkgs.writeShellScript "strata-tunnel" ''
+    target=10.42.0.232
+    until ${pkgs.iputils}/bin/ping -c 1 -W 2 "$target" >/dev/null 2>&1; do
+      sleep 30
+    done
+    exec ${pkgs.openssh}/bin/ssh -N \
+      -o ExitOnForwardFailure=yes \
+      -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+      -o IdentitiesOnly=yes -i /home/${user}/.ssh/id_ed25519 \
+      -L 127.0.0.1:18080:127.0.0.1:8080 ${user}@"$target"
+  '';
 in {
   imports = [./hardware-configuration.nix ./rag-inbox.nix ./plane.nix];
 
@@ -96,13 +112,7 @@ in {
         Wants = ["network-online.target"];
       };
       Service = {
-        ExecStart = ''
-          ${pkgs.openssh}/bin/ssh -N \
-            -o ExitOnForwardFailure=yes \
-            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-            -o IdentitiesOnly=yes -i /home/${user}/.ssh/id_ed25519 \
-            -L 127.0.0.1:18080:127.0.0.1:8080 matthew@10.42.0.232
-        '';
+        ExecStart = "${strataTunnel}";
         Restart = "always";
         RestartSec = 5;
       };
