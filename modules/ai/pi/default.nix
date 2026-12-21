@@ -10,10 +10,18 @@ _: {
     mutableSettings = true;
     settings = {
       defaultProvider = "markv-ninfer-qwen4";
-      defaultModel = "qwen4-35b-a3b-abliterated";
+      defaultModel = "qwen4-35b-a3b-ud-iq4xs";
       defaultThinkingLevel = "medium";
+      # Glimmer: "high" asks it for reasoning strength 256 (medium is 32), still concise.
+      modelThinkingLevels."markv-ninfer-qwen4/muse-glimmer-1.5" = "high";
+      # A cold ~250K-token Glimmer prompt takes over 4 min before the first token (~1k tok/s prefill).
+      httpIdleTimeoutMs = 600000;
       compaction.modelOverrides = {
-        "markv-ninfer-qwen4/qwen4-35b-a3b-abliterated".reserveTokens = 40000;
+        # 256K window: compact at ~200K, where decode has fallen to ~45 tok/s; keep 40K verbatim.
+        "markv-ninfer-qwen4/muse-glimmer-1.5" = {
+          reserveTokens = 60000;
+          keepRecentTokens = 40000;
+        };
         "markv-ninfer-qwen4/qwen4-35b-a3b-ud-iq4xs" = {
           reserveTokens = 500000;
           keepRecentTokens = 40000;
