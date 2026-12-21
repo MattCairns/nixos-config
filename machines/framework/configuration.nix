@@ -120,7 +120,7 @@ in {
 
   networking = {
     hostName = "framework";
-    networkmanager.wifi.powersave = false;
+    networkmanager.wifi.powersave = true;
     # Only nas may reach the forwarded markv port (Ollama has no auth of its own).
     # Match nas's MAC too: on other networks 192.168.1.10 can be anyone.
     firewall.extraCommands = ''
