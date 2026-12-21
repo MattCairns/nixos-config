@@ -43,6 +43,29 @@
       ddc setvcp 60 "$(cat "$state" 2>/dev/null || echo x0f)"
     fi
   '';
+
+  # Reverse SSH forwards to the desktop "sun" for the Pi. Managed here (not
+  # hand-written unit files) so an unreachable sun backs off instead of
+  # restarting every 10s and flooding the journal: ssh exits at once with
+  # "No route to host", before ConnectTimeout applies.
+  piSunForward = {
+    description,
+    port,
+  }: {
+    Unit = {
+      Description = description;
+      Wants = ["network-online.target"];
+      After = ["network-online.target"];
+      StartLimitIntervalSec = 600;
+      StartLimitBurst = 5;
+    };
+    Service = {
+      ExecStart = "${pkgs.openssh}/bin/ssh -NT -o BatchMode=yes -o IdentityAgent=none -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -R localhost:${toString port}:localhost:${toString port} sun";
+      Restart = "on-failure";
+      RestartSec = 60;
+    };
+    Install.WantedBy = ["default.target"];
+  };
 in {
   imports = [./hardware-configuration.nix ./rag-inbox.nix ./plane.nix];
 
@@ -53,6 +76,17 @@ in {
   ];
 
   home-manager.users.${user} = {
+    systemd.user.services = {
+      pi-ninfer-sun = piSunForward {
+        description = "Forward framework NInfer Qwen4 to Pi on sun over SSH";
+        port = 11439;
+      };
+      pi-ollama-sun = piSunForward {
+        description = "Forward markv NInfer to Pi on sun over SSH";
+        port = 11435;
+      };
+    };
+
     wayland.windowManager.hyprland.settings.bind = [
       {_args = ["SUPER + M" (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("${monitorToggle}")'')];}
     ];
