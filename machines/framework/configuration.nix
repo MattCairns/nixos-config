@@ -120,12 +120,7 @@ in {
 
   networking = {
     hostName = "framework";
-    networkmanager = {
-      wifi.powersave = false;
-      # Dock USB-Ethernet port has no DHCP server behind it; keep NM from
-      # auto-activating the mutable "Wired connection 2" profile on it.
-      unmanaged = ["interface-name:enp195s0f3u1u1"];
-    };
+    networkmanager.wifi.powersave = false;
     # Only nas may reach the forwarded markv port (Ollama has no auth of its own).
     # Match nas's MAC too: on other networks 192.168.1.10 can be anyone.
     firewall.extraCommands = ''
