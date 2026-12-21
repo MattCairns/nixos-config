@@ -60,5 +60,18 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v31
 
+      # pywhispercpp's Vulkan shader generator forks many glslc processes at once.
+      # On the runner some forks fail with ENOMEM; the generator ignores the
+      # failures, so the build passes with missing shaders and only the import
+      # check catches it. Add swap and allow overcommit so the forks succeed.
+      - name: Add swap
+        run: |
+          sudo fallocate -l 16G /mnt/ci-swap
+          sudo chmod 600 /mnt/ci-swap
+          sudo mkswap /mnt/ci-swap
+          sudo swapon /mnt/ci-swap
+          sudo sysctl vm.overcommit_memory=1
+          free -h
+
       - name: Build NixOS configuration
         run: nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel --print-build-logs
