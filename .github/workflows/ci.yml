@@ -60,6 +60,14 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v31
 
+      # Pull from and push to mattcairns-cachix, so later runs and the machines
+      # themselves download what this job built instead of rebuilding it.
+      - name: Set up Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: mattcairns-cachix
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
       # pywhispercpp's Vulkan shader generator forks many glslc processes at once.
       # On the runner some forks fail with ENOMEM; the generator ignores the
       # failures, so the build passes with missing shaders and only the import
