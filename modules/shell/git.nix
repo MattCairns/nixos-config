@@ -34,6 +34,11 @@ in {
       };
     };
 
+    gh = {
+      enable = true;
+      settings.git_protocol = "ssh";
+    };
+
     jujutsu = {
       enable = true;
       settings = {
