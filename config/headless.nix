@@ -1,4 +1,4 @@
-# Shared by headless hosts installed with nixos-anywhere (office-nuc, lab-nuc):
+# Shared by headless hosts installed with nixos-anywhere (office-nuc):
 # unencrypted disko layout, key-only sshd, tailscale, no root password.
 # Import alongside config/disko.nix with `luks = false`.
 {
