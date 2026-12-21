@@ -428,6 +428,9 @@ in {
     sccache
     wireplumber
     comma
+    # Thunar volume manager: programs.thunar does not install it, so
+    # removable-media handling failed with "thunar-volman: No such file".
+    thunar-volman
   ];
 
   virtualisation.docker.enable = true;
