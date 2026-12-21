@@ -110,6 +110,8 @@ in {
     };
   };
 
+  boot.kernelModules = lib.mkForce ["kvm-amd"];
+
   # Kernel parameters for better AMD graphics suspend/resume
   boot.kernelParams = [
     "amdgpu.dc=1" # Enable Display Core for better display handling
