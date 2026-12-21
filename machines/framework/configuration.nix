@@ -74,40 +74,6 @@ in {
         };
       };
     };
-
-    home.packages = [
-      (pkgs.writeShellScriptBin "claude-strata" ''
-        exec env \
-          ANTHROPIC_BASE_URL="http://127.0.0.1:18080" \
-          ANTHROPIC_AUTH_TOKEN="strata-local" \
-          ANTHROPIC_MODEL="claude-sonnet-4-5" \
-          ANTHROPIC_DEFAULT_OPUS_MODEL="claude-sonnet-4-5" \
-          ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-4-5" \
-          ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-sonnet-4-5" \
-          CLAUDE_CODE_EFFORT_LEVEL="low" \
-          claude "$@"
-      '')
-    ];
-
-    systemd.user.services.strata-tunnel = {
-      Unit = {
-        Description = "SSH tunnel to Strata on the desktop";
-        After = ["network-online.target"];
-        Wants = ["network-online.target"];
-      };
-      Service = {
-        ExecStart = ''
-          ${pkgs.openssh}/bin/ssh -N \
-            -o ExitOnForwardFailure=yes \
-            -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-            -o IdentitiesOnly=yes -i /home/${user}/.ssh/id_ed25519 \
-            -L 127.0.0.1:18080:127.0.0.1:8080 matthew@10.42.0.232
-        '';
-        Restart = "always";
-        RestartSec = 5;
-      };
-      Install.WantedBy = ["default.target"];
-    };
   };
 
   # Kernel parameters for better AMD graphics suspend/resume
@@ -118,31 +84,12 @@ in {
 
   networking = {
     hostName = "framework";
-    # Only nas may reach the forwarded Ollama port (Ollama has no auth of its own).
+    networkmanager.wifi.powersave = false;
+    # Only nas may reach the forwarded markv port (Ollama has no auth of its own).
     # Match nas's MAC too: on other networks 192.168.1.10 can be anyone.
     firewall.extraCommands = ''
       iptables -A nixos-fw -p tcp -s 192.168.1.10 -m mac --mac-source 70:85:c2:6c:b0:b0 --dport 11435 -j ACCEPT
-      iptables -A nixos-fw -p tcp -s 192.168.1.10 -m mac --mac-source 70:85:c2:6c:b0:b0 --dport 11436 -j ACCEPT
     '';
-    networkmanager = {
-      wifi.powersave = false;
-      # Management link to the desktop on the dock ethernet, so `ssh sun`
-      # (10.42.0.232) and the Strata tunnel work. No forwarding: the headless
-      # "laptop" host is the desktop's internet gateway.
-      ensureProfiles.profiles.dock-desktop = {
-        connection = {
-          id = "dock-desktop";
-          type = "ethernet";
-          interface-name = "enp195s0f3u1u1";
-        };
-        ipv4 = {
-          method = "manual";
-          address1 = "10.42.0.1/24";
-          never-default = "true";
-        };
-        ipv6.method = "ignore";
-      };
-    };
   };
 
   hardware = {
@@ -224,24 +171,6 @@ in {
       User = user;
       Restart = "always";
       RestartSec = 5;
-    };
-  };
-
-  # Relay the desktop's Ollama (GPU box on the dock link, 10.42.0.0/24, which only
-  # exists on this laptop) to the LAN so Frigate/Home Assistant on nas can use it.
-  # 10.42.0.232 is the address pinned by the dnsmasq reservation above.
-  # Port 11436: 11434 is this laptop's own Ollama, 11435 is the markv relay.
-  systemd.sockets.ollama-forward-desktop = {
-    description = "LAN socket for the desktop's Ollama";
-    wantedBy = ["sockets.target"];
-    listenStreams = ["0.0.0.0:11436"];
-  };
-  systemd.services.ollama-forward-desktop = {
-    description = "Forward the desktop's Ollama to LAN for Frigate/Home Assistant";
-    serviceConfig = {
-      ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd 10.42.0.232:11434";
-      DynamicUser = true;
-      PrivateTmp = true;
     };
   };
 
