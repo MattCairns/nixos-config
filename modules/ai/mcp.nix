@@ -1,6 +1,6 @@
 # MCP servers and which agents get them: Claude Code (work `claude`), the
-# claude-home profile (also gets home-based servers), opencode, Codex, pi and
-# Claude Desktop. Blender's server lives in ./blender.nix.
+# claude-home profile (also gets home-based servers), opencode, Codex, pi,
+# Claude Desktop and agy. Blender's server lives in ./blender.nix.
 {
   config,
   lib,
@@ -173,8 +173,12 @@ in {
       devtools = ["--"] ++ mcpRemote devtools;
     };
 
-    # pi and Claude Desktop edit these files themselves, so merge rather than own them.
+    # pi, Claude Desktop and agy edit these files themselves, so merge rather than own them.
     mutableJson = {
+      # agy mirrors claude-home (work + home servers); strip Claude's `type` key for mcp_config.json.
+      "${config.home.homeDirectory}/.gemini/config/mcp_config.json".mcpServers =
+        lib.mapAttrs (_: server: builtins.removeAttrs server ["type"])
+        (config.programs.claude-code.mcpServers // config.my.claudeHome.mcpServers);
       "${config.programs.pi-coding-agent.configDir}/mcp.json".mcpServers =
         {
           rag = {
