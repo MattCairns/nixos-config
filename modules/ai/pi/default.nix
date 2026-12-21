@@ -10,7 +10,7 @@ _: {
     mutableSettings = true;
     settings = {
       defaultProvider = "markv-ninfer-qwen4";
-      defaultModel = "qwen4-35b-a3b-ud-iq4xs";
+      defaultModel = "muse-glimmer-1.5";
       defaultThinkingLevel = "medium";
       # Glimmer: "high" asks it for reasoning strength 256 (medium is 32), still concise.
       modelThinkingLevels."markv-ninfer-qwen4/muse-glimmer-1.5" = "high";
