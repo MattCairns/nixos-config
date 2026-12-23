@@ -77,8 +77,15 @@
   boot = {
     initrd.availableKernelModules = [];
     kernelModules = [];
-    extraModulePackages = [];
+    # Tenda U11 Pro USB Wi-Fi dongle.
+    extraModulePackages = [(config.boot.kernelPackages.callPackage ./aic8800d80.nix {})];
   };
+
+  # The dongle starts as a fake driver disk (a69c:5725); ejecting it switches it
+  # to Wi-Fi mode (a69c:8d80). eject reports failure even when this works.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*", ATTRS{idVendor}=="a69c", ATTRS{idProduct}=="5725", RUN+="${pkgs.util-linux}/bin/eject /dev/%k"
+  '';
 
   # Windows lives on its own ESP on the SanDisk SATA SSD (sda1), which systemd-boot
   # can't auto-detect. The EDK2 shell is needed to find that ESP's device handle;
