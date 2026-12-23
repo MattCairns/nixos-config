@@ -19,9 +19,25 @@ in
         if [[ $# -eq 1 ]]; then
           selected=$1
         else
-          selected=$(${pkgs.findutils}/bin/find ~/dev/oor ~/dev/personal ~/dev/scratch -mindepth 1 -maxdepth 1 -type d | ${pkgs.fzf}/bin/fzf)
+          selected=$({
+            ${pkgs.findutils}/bin/find ~/dev/oor ~/dev/personal ~/dev/scratch -mindepth 1 -maxdepth 1 -type d
+            ${pkgs.findutils}/bin/find ~/dev/worktrees -mindepth 2 -maxdepth 2 -type d 2>/dev/null
+          } | ${pkgs.fzf}/bin/fzf)
         fi
         [[ -z $selected ]] && exit 0
+
+        # Linked worktrees open through herdr so they group under their repo.
+        gitdir=$(git -C "$selected" rev-parse --path-format=absolute --git-dir 2>/dev/null)
+        common=$(git -C "$selected" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+        if [[ -e $selected/.git && $gitdir != "$common" && $common == */.git ]]; then
+          main=$(dirname "$common")
+          name=$(basename "$main" | tr . _)
+          if [[ -z $(find_workspace "$name") ]]; then
+            herdr workspace create --cwd "$main" --label "$name" --no-focus >/dev/null
+          fi
+          herdr worktree open --cwd "$main" --path "$selected" --focus >/dev/null
+          exit
+        fi
 
         name=$(basename "$selected" | tr . _)
         id=$(find_workspace "$name")

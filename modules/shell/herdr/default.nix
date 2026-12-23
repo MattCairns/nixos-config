@@ -19,8 +19,11 @@
         pane_gaps = false;
         pane_outer_borders = false;
         # Toggle with prefix+b.
-        sidebar_start_collapsed = true;
+        sidebar_start_collapsed = false;
       };
+      # Checkouts land in <directory>/<repo>/<branch>. worktree-setup/ is linked
+      # once per machine with `herdr plugin link`.
+      worktrees.directory = "~/dev/worktrees";
       keys = {
         prefix = "ctrl+space";
         split_vertical = ["prefix+v" "prefix+semicolon"];
@@ -30,6 +33,9 @@
         previous_tab = ["prefix+p" "prefix+left" "prefix+ctrl+h"];
         next_tab = ["prefix+n" "prefix+right" "prefix+ctrl+l"];
         last_pane = "prefix+tab";
+        # prefix+shift+g (built in) creates a worktree.
+        open_worktree = "prefix+shift+o";
+        remove_worktree = "prefix+shift+k";
         # Same keys as the tmux sessionizer bindings; scripts/herdr-sessionizer.nix.
         # The tmux session switcher (prefix+C-f) is herdr's built-in prefix+w.
         command = [
@@ -48,6 +54,12 @@
             description = "jump to ssh host workspace";
             width = "80%";
             height = "60%";
+          }
+          {
+            key = "prefix+!";
+            type = "shell";
+            command = "herdr pane move $HERDR_ACTIVE_PANE_ID --new-tab --focus";
+            description = "move pane to new tab";
           }
         ];
       };

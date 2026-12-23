@@ -1,0 +1,14 @@
+id = "local.worktree-setup"
+name = "Worktree setup"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Carry untracked agent notes and .envrc into linked worktrees"
+platforms = ["linux"]
+
+[[events]]
+on = "worktree.created"
+command = ["bash", "setup.sh"]
+
+[[events]]
+on = "worktree.opened"
+command = ["bash", "setup.sh"]
