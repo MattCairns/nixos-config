@@ -335,6 +335,12 @@ in {
   # Point it at radv from its own nixpkgs instead.
   systemd.user.services.hyprwhspr.environment.VK_DRIVER_FILES = "${inputs.hyprwhspr.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.mesa}/share/vulkan/icd.d/radeon_icd.x86_64.json";
 
+  # Upstream defaults (15 processes / 25 threads per user) deny concurrent audio clients.
+  systemd.services.rtkit-daemon.serviceConfig.ExecStart = pkgs.lib.mkForce [
+    ""
+    "${pkgs.rtkit}/libexec/rtkit-daemon --processes-per-user-max=32 --threads-per-user-max=64"
+  ];
+
   xdg.portal = {
     enable = true;
     extraPortals = [
