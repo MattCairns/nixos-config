@@ -34,7 +34,9 @@
     export ACTUAL_BUDGET_SYNC_ID="$(cat ${secrets.actual-budget-sync-id.path})"
     export ACTUAL_DATA_DIR="${config.xdg.cacheHome}/actual-mcp"
     mkdir -p "$ACTUAL_DATA_DIR"
-    exec ${npx} -y actual-mcp@1.15.1 --enable-write
+    # It logs uncaught exceptions to stderr, so once the client dies the EPIPE from
+    # that log is itself uncaught and it spins at 100% CPU forever.
+    exec ${npx} -y actual-mcp@1.15.1 --enable-write 2>/dev/null
   '';
 
   # Self-hosted Plane on framework (machines/framework/plane.nix). Its API always
