@@ -29,10 +29,6 @@
       url = "github:MattCairns/cargo-warp";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    codex = {
-      url = "github:sadjow/codex-cli-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";

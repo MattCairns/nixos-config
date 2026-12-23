@@ -5,7 +5,7 @@
   pkgs,
   ...
 }: let
-  codex = inputs.codex.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  inherit (inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}) codex;
 in {
   options.my.codexMcp = lib.mkOption {
     type = lib.types.attrsOf (lib.types.listOf lib.types.str);
