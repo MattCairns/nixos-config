@@ -6,6 +6,7 @@
   ...
 }: {
   imports = [
+    ./initrd-ssh.nix
     (import ../../config/disko.nix {
       inherit lib;
       disk = "/dev/disk/by-id/nvme-KINGSTON_SA2000M81000G_50026B7282469435";
@@ -69,8 +70,25 @@
   services.sunshine = {
     enable = true;
     autoStart = true;
-    capSysAdmin = true; # KMS capture
+    # wlroots capture avoids the KMS/portal probes that hang on a forced connector,
+    # so CAP_SYS_ADMIN isn't needed (and it blocks NVENC's CUDA init).
+    capSysAdmin = false;
+    settings = {
+      capture = "wlr";
+      encoder = "nvenc";
+      # Web UI is reached over the LAN, which Sunshine otherwise rejects as cross-origin.
+      csrf_allowed_origins = "https://10.42.0.232:47990,https://desktop:47990,https://desktop.local:47990";
+    };
   };
+  # Let Sunshine dlopen libcuda/libnvidia-encode from the NixOS driver path.
+  systemd.user.services.sunshine.environment.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+
+  # Strata source setup on NixOS uses uv-managed Python.
+  environment.systemPackages = [
+    pkgs.uv
+    pkgs.wineWow64Packages.full
+    pkgs.vkd3d
+  ];
 
   # Fill in after running nixos-generate-config on the hardware, or set manually.
   # Common NVMe modules: ["nvme" "xhci_pci" "ahci" "usb_storage" "sd_mod" "usbhid"]
@@ -98,11 +116,20 @@
   hardware.graphics.enable = true;
   hardware.nvidia = {
     modesetting.enable = true;
-    open = false;
+    open = true;
     nvidiaSettings = true;
     package = config.boot.kernelPackages.nvidiaPackages.stable;
   };
   services.xserver.videoDrivers = ["nvidia"];
+
+  # Prebuilt CUDA packages (Hydra doesn't build unfree CUDA; see wiki.nixos.org/wiki/CUDA).
+  nix.settings = {
+    extra-substituters = ["https://cache.flox.dev" "https://cache.nixos-cuda.org"];
+    extra-trusted-public-keys = [
+      "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
+      "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+    ];
+  };
 
   # Ollama (CUDA-accelerated, LAN-accessible)
   services.ollama = {
