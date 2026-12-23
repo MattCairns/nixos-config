@@ -31,7 +31,7 @@ in {
       "wallpapers".source = ../assets/wallpapers;
       "bin".source = ../scripts/bin;
       "tuicr/config.toml".text = ''
-        diff_watch_interval_ms = 1000
+        diff_watch_interval_ms = 10000
       '';
     };
   };
