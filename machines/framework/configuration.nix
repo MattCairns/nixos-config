@@ -87,6 +87,17 @@ in {
       };
     };
 
+    # Keyboard backlight off after a minute idle (added to the shared listeners).
+    services.hypridle.settings.listener = let
+      kbdBacklight = "${pkgs.brightnessctl}/bin/brightnessctl -d framework_laptop::kbd_backlight";
+    in [
+      {
+        timeout = 60;
+        on-timeout = "${kbdBacklight} -s set 0";
+        on-resume = "${kbdBacklight} -r";
+      }
+    ];
+
     wayland.windowManager.hyprland.settings.bind = [
       {_args = ["SUPER + M" (lib.generators.mkLuaInline ''hl.dsp.exec_cmd("${monitorToggle}")'')];}
     ];
@@ -157,6 +168,9 @@ in {
     ## Power Management ##
     upower.enable = true;
     power-profiles-daemon.enable = true;
+    udev.extraRules = ''
+      SUBSYSTEM=="power_supply", KERNEL=="ACAD", ACTION=="change", RUN+="${pkgs.systemd}/bin/systemctl --no-block restart ppd-auto.service"
+    '';
 
     logind.settings.Login = {
       HandlePowerKey = "ignore";
@@ -185,6 +199,34 @@ in {
       fsType = "nfs";
       options = ["rw" "x-systemd.automount" "noauto"];
     });
+
+  # power-saver on battery, balanced on AC. Acts only when the AC state changed,
+  # so a manually chosen profile lasts until the next plug or unplug.
+  systemd.services.ppd-auto = {
+    description = "Select power profile from AC state";
+    after = ["power-profiles-daemon.service"];
+    wants = ["power-profiles-daemon.service"];
+    wantedBy = ["graphical.target"]; # PPD itself starts after multi-user.target
+    startLimitIntervalSec = 0; # AC events can arrive in bursts
+    serviceConfig = {
+      Type = "oneshot";
+      RuntimeDirectory = "ppd-auto";
+      RuntimeDirectoryPreserve = true;
+    };
+    script = ''
+      state=/run/ppd-auto/online
+      online=$(cat /sys/class/power_supply/ACAD/online)
+      [ "$online" = "$(cat "$state" 2>/dev/null || true)" ] && exit 0
+      if [ "$online" = 1 ]; then profile=balanced; else profile=power-saver; fi
+      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$profile"
+      echo "$online" > "$state"
+    '';
+  };
+
+  # Clean the store only on AC. Daily, because a run skipped on battery is not
+  # retried until the next scheduled one.
+  systemd.services.nh-clean.unitConfig.ConditionACPower = true;
+  programs.nh.clean.dates = lib.mkForce "daily";
 
   # Relay markv's NInfer (reachable here over Tailscale) to the LAN so
   # paperless-ngx on nas (192.168.1.10) can use it as an AI backend.

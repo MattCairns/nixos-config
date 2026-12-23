@@ -29,6 +29,12 @@ MAX_WAIT_SEC=14400
 MAX_POLL_FAILS=40
 CATEGORIES=("papers" "work")
 
+# Conversion is CPU-heavy: wait for AC. Checked here rather than with ConditionACPower,
+# because a skipped unit may not re-arm the timer's OnUnitInactiveSec.
+if ! systemd-ac-power; then
+  exit 0
+fi
+
 # Away from home the NFS automount would hang; only touch /mnt/rag if nas answers on NFS.
 if ! timeout 3 bash -c "</dev/tcp/${NAS_HOST}/2049" 2>/dev/null; then
   exit 0
