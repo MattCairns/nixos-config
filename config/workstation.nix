@@ -6,6 +6,19 @@
   user,
   ...
 }: let
+  # Upstream never stops a plugin instance's worker thread, so each use of the
+  # filter leaked one polling every 2ms (160 of them ate most of a core). Exit
+  # once the plugin has dropped its end of the queue.
+  deepfilternet = pkgs.deepfilternet.overrideAttrs (old: {
+    postPatch =
+      (old.postPatch or "")
+      + ''
+        substituteInPlace ladspa/src/lib.rs --replace-fail \
+          "if !got_samples {" \
+          "if !got_samples { if Arc::strong_count(&inqueue) == 1 { return; }"
+      '';
+  });
+
   # DeepFilterNet noise suppression on Scarlett input 1, exposed as a separate
   # "Mic 1 (DeepFilterNet)" source. Pick it in call apps; the default stays raw
   # Mic 1 so hyprwhspr gets unfiltered audio. Passive: it only runs while recorded from.
@@ -317,7 +330,7 @@ in {
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      extraLadspaPackages = [pkgs.deepfilternet];
+      extraLadspaPackages = [deepfilternet];
       extraConfig.pipewire."99-input-denoising" = denoiseConfig;
     };
 
