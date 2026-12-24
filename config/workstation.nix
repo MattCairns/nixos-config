@@ -431,6 +431,7 @@ in {
     # Thunar volume manager: programs.thunar does not install it, so
     # removable-media handling failed with "thunar-volman: No such file".
     thunar-volman
+    wsdd
   ];
 
   virtualisation.docker.enable = true;
