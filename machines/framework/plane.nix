@@ -92,6 +92,7 @@ in {
         common
         // {
           image = "postgres:15.7-alpine";
+          log-driver = "json-file";
           cmd = ["postgres" "-c" "max_connections=1000"];
           volumes = ["plane-pgdata:/var/lib/postgresql/data"];
         };
