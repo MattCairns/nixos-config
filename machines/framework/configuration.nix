@@ -44,13 +44,14 @@
     fi
   '';
 
-  # Reverse SSH forwards to the desktop "sun" for the Pi. Managed here (not
-  # hand-written unit files) so an unreachable sun backs off instead of
-  # restarting every 10s and flooding the journal: ssh exits at once with
-  # "No route to host", before ConnectTimeout applies.
+  # SSH port forwards between this laptop and the desktop "sun" for Pi.
+  # Managed here (not hand-written unit files) so an unreachable sun backs off
+  # instead of restarting every 10s and flooding the journal: ssh exits at once
+  # with "No route to host", before ConnectTimeout applies.
   piSunForward = {
     description,
     port,
+    direction ? "-R",
   }: {
     Unit = {
       Description = description;
@@ -60,7 +61,7 @@
       StartLimitBurst = 5;
     };
     Service = {
-      ExecStart = "${pkgs.openssh}/bin/ssh -NT -o BatchMode=yes -o IdentityAgent=none -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -R localhost:${toString port}:localhost:${toString port} sun";
+      ExecStart = "${pkgs.openssh}/bin/ssh -NT -o BatchMode=yes -o IdentityAgent=none -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 ${direction} localhost:${toString port}:localhost:${toString port} sun";
       Restart = "on-failure";
       RestartSec = 60;
     };
@@ -84,6 +85,11 @@ in {
       pi-ollama-sun = piSunForward {
         description = "Forward markv NInfer to Pi on sun over SSH";
         port = 11435;
+      };
+      pi-strata-sun = piSunForward {
+        description = "Forward RustingStrata on sun to Pi on framework over SSH";
+        port = 11440;
+        direction = "-L";
       };
     };
 

@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }: let
@@ -20,10 +21,21 @@
     cmp -s -- "$1" "$tmp" || install -m 600 "$tmp" "$1"
   '';
 in {
-  options.my.mutableJson = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
-    default = {};
-    description = "Absolute path -> JSON merged into that mutable file on activation.";
+  options.my = {
+    mutableJson = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+      default = {};
+      description = "Absolute path -> JSON merged into that mutable file on activation.";
+    };
+    searxngUrl = lib.mkOption {
+      type = lib.types.str;
+      # The laptop roams, so it goes over Tailscale; the desktop stays on the home LAN.
+      default =
+        if osConfig.networking.hostName == "framework"
+        then "https://nas.alligator-beaver.ts.net/searxng"
+        else "http://192.168.1.10:8129";
+      description = "Base URL of the SearXNG instance on nas.";
+    };
   };
 
   config.home.activation.mutableJson = lib.hm.dag.entryAfter ["linkGeneration"] (
