@@ -34,7 +34,7 @@
     export ACTUAL_BUDGET_SYNC_ID="$(cat ${secrets.actual-budget-sync-id.path})"
     export ACTUAL_DATA_DIR="${config.xdg.cacheHome}/actual-mcp"
     mkdir -p "$ACTUAL_DATA_DIR"
-    exec ${npx} -y actual-mcp@1.15.1 --enable-write
+    exec ${npx} -y actual-mcp@1.16.0 --enable-write
   '';
 
   # Self-hosted Plane on framework (machines/framework/plane.nix). Its API always
