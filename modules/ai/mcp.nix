@@ -1,6 +1,6 @@
 # MCP servers and which agents get them: Claude Code (work `claude`), the
-# claude-home profile (also gets home-based servers), opencode, Codex, pi and
-# Claude Desktop. Blender's server lives in ./blender.nix.
+# claude-home profile (also gets home-based servers), opencode, Codex, pi,
+# Claude Desktop and agy. Blender's server lives in ./blender.nix.
 {
   config,
   lib,
@@ -34,7 +34,9 @@
     export ACTUAL_BUDGET_SYNC_ID="$(cat ${secrets.actual-budget-sync-id.path})"
     export ACTUAL_DATA_DIR="${config.xdg.cacheHome}/actual-mcp"
     mkdir -p "$ACTUAL_DATA_DIR"
-    exec ${npx} -y actual-mcp@1.16.0 --enable-write
+    # It logs uncaught exceptions to stderr, so once the client dies the EPIPE from
+    # that log is itself uncaught and it spins at 100% CPU forever.
+    exec ${npx} -y actual-mcp@1.16.0 --enable-write 2>/dev/null
   '';
 
   # Self-hosted Plane on framework (machines/framework/plane.nix). Its API always
@@ -173,8 +175,12 @@ in {
       devtools = ["--"] ++ mcpRemote devtools;
     };
 
-    # pi and Claude Desktop edit these files themselves, so merge rather than own them.
+    # pi, Claude Desktop and agy edit these files themselves, so merge rather than own them.
     mutableJson = {
+      # agy mirrors claude-home (work + home servers); strip Claude's `type` key for mcp_config.json.
+      "${config.home.homeDirectory}/.gemini/config/mcp_config.json".mcpServers =
+        lib.mapAttrs (_: server: builtins.removeAttrs server ["type"])
+        (config.programs.claude-code.mcpServers // config.my.claudeHome.mcpServers);
       "${config.programs.pi-coding-agent.configDir}/mcp.json".mcpServers =
         {
           rag = {

@@ -18,6 +18,4 @@ in {
   desktop = mkHost [../config/workstation.nix ./desktop/configuration.nix];
   # Barebones headless router (ThinkPad): core only, no desktop or Home Manager.
   laptop = mkHost [./laptop/configuration.nix];
-  # Headless office NUC: core only, unencrypted disk, installed with nixos-anywhere.
-  office-nuc = mkHost [./office-nuc/configuration.nix];
 }

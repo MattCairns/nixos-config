@@ -3,10 +3,20 @@
 # `my.claudeHome.mcpServers`, so only claude-home sees them.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }: let
+  # Pinned ahead of llm-agents until numtide/llm-agents.nix#14042 merges;
+  # then drop the override and run `nix flake update llm-agents`. x86_64-linux only.
+  claude = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code.overrideAttrs (_: rec {
+    version = "2.1.354";
+    src = pkgs.fetchurl {
+      url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/${version}/linux-x64/claude";
+      hash = "sha256-kN5PMn45t1DZWS9cUlSzmPQ7XbxvqpHcaItwBpZu1+U=";
+    };
+  });
   home = config.home.homeDirectory;
   # No Co-Authored-By trailer or PR footer from either profile.
   attribution = {
@@ -28,6 +38,7 @@ in {
   config = {
     programs.claude-code = {
       enable = true;
+      package = claude;
       skills = import ./skills/sources.nix {inherit pkgs;};
     };
 
@@ -35,7 +46,7 @@ in {
       (pkgs.writeShellScriptBin "claude-home" ''
         export CLAUDE_CONFIG_DIR="$HOME/.claude-home"
         mkdir -p "$CLAUDE_CONFIG_DIR"
-        exec ${lib.getExe pkgs.claude-code} "$@"
+        exec ${lib.getExe claude} "$@"
       '')
     ];
 

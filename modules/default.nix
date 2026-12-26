@@ -20,5 +20,6 @@
     ./desktop/ha-notify.nix
     ./desktop/firefox
     ./desktop/orca.nix
+    ./desktop/opensky.nix
   ];
 }

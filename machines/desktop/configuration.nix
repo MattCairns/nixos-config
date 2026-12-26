@@ -4,8 +4,35 @@
   config,
   user,
   ...
-}: {
+}: let
+  rustingstrata = pkgs.callPackage ./rustingstrata.nix {};
+  modelDir = "/home/${user}/models/Qwen4-35B-A3B-UD-Q3_K_XL";
+  qwen4Model = "${modelDir}/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf";
+  qwen4AbliteratedLora = "${modelDir}/Qwen4-35B-A3B-abliterated-P3-LoRA-r2-F16.gguf";
+  rustingstrataRouter = pkgs.writeText "rustingstrata-router.ini" ''
+    gpu = true
+    addr = 127.0.0.1:11440
+    ctx = 131072
+    kv = q4
+    chunk = 2048
+    mtp = 2
+    spec-type = suffix
+    pin = true
+    cache-ram = 2048
+    presence-penalty = 1.5
+    dry-multiplier = 0.8
+    auto-unload = 600
+
+    [qwen4-35b-a3b]
+    model = ${qwen4Model}
+
+    [qwen4-35b-a3b-abliterated]
+    model = ${qwen4Model}
+    lora = ${qwen4AbliteratedLora}
+  '';
+in {
   imports = [
+    ./initrd-ssh.nix
     (import ../../config/disko.nix {
       inherit lib;
       disk = "/dev/disk/by-id/nvme-KINGSTON_SA2000M81000G_50026B7282469435";
@@ -69,7 +96,43 @@
   services.sunshine = {
     enable = true;
     autoStart = true;
-    capSysAdmin = true; # KMS capture
+    # wlroots capture avoids the KMS/portal probes that hang on a forced connector,
+    # so CAP_SYS_ADMIN isn't needed (and it blocks NVENC's CUDA init).
+    capSysAdmin = false;
+    settings = {
+      capture = "wlr";
+      encoder = "nvenc";
+      # Web UI is reached over the LAN, which Sunshine otherwise rejects as cross-origin.
+      csrf_allowed_origins = "https://10.42.0.232:47990,https://desktop:47990,https://desktop.local:47990";
+    };
+  };
+  # Let Sunshine dlopen libcuda/libnvidia-encode from the NixOS driver path.
+  systemd.user.services.sunshine.environment.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+
+  # Strata source setup on NixOS uses uv-managed Python.
+  environment.systemPackages = [
+    rustingstrata
+    pkgs.uv
+    pkgs.wineWow64Packages.full
+    pkgs.vkd3d
+  ];
+
+  # Local OpenAI-compatible router for Qwen4-35B-A3B (standard + abliterated LoRA).
+  # Listens on localhost:11440; framework reaches it via SSH forward (pi-strata-sun).
+  systemd.services.rustingstrata = {
+    description = "RustingStrata local LLM router (Qwen4-35B-A3B)";
+    after = ["network-online.target"];
+    wantedBy = ["multi-user.target"];
+    environment = {
+      HOME = "/home/${user}";
+      STRATA_NO_UPDATE_CHECK = "1";
+    };
+    serviceConfig = {
+      User = user;
+      ExecStart = "${rustingstrata}/bin/rustingstrata serve --router ${rustingstrataRouter}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
   };
 
   # Fill in after running nixos-generate-config on the hardware, or set manually.
@@ -77,8 +140,15 @@
   boot = {
     initrd.availableKernelModules = [];
     kernelModules = [];
-    extraModulePackages = [];
+    # Tenda U11 Pro USB Wi-Fi dongle.
+    extraModulePackages = [(config.boot.kernelPackages.callPackage ./aic8800d80.nix {})];
   };
+
+  # The dongle starts as a fake driver disk (a69c:5725); ejecting it switches it
+  # to Wi-Fi mode (a69c:8d80). eject reports failure even when this works.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*", ATTRS{idVendor}=="a69c", ATTRS{idProduct}=="5725", RUN+="${pkgs.util-linux}/bin/eject /dev/%k"
+  '';
 
   # Windows lives on its own ESP on the SanDisk SATA SSD (sda1), which systemd-boot
   # can't auto-detect. The EDK2 shell is needed to find that ESP's device handle;
@@ -91,11 +161,20 @@
   hardware.graphics.enable = true;
   hardware.nvidia = {
     modesetting.enable = true;
-    open = false;
+    open = true;
     nvidiaSettings = true;
     package = config.boot.kernelPackages.nvidiaPackages.stable;
   };
   services.xserver.videoDrivers = ["nvidia"];
+
+  # Prebuilt CUDA packages (Hydra doesn't build unfree CUDA; see wiki.nixos.org/wiki/CUDA).
+  nix.settings = {
+    extra-substituters = ["https://cache.flox.dev" "https://cache.nixos-cuda.org"];
+    extra-trusted-public-keys = [
+      "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
+      "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+    ];
+  };
 
   # Ollama (CUDA-accelerated, LAN-accessible)
   services.ollama = {

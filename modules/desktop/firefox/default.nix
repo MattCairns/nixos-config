@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   osConfig,
   pkgs,
@@ -27,10 +28,7 @@
     Status = "locked";
   };
   useTailscaleSearch = osConfig.networking.hostName == "framework";
-  searxngUrl =
-    if useTailscaleSearch
-    then "https://nas.alligator-beaver.ts.net/searxng"
-    else "http://192.168.1.10:8129";
+  inherit (config.my) searxngUrl;
   search = {
     default =
       if useTailscaleSearch

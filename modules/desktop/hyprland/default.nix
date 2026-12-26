@@ -103,9 +103,62 @@
     position = "0x1224";
     scale = "1.175";
   };
+  portraitMonitor = {
+    output = externalMonitorTwo;
+    mode = "2560x1440";
+    position = "4816x0";
+    scale = "1";
+    transform = 3;
+  };
+
+  # Docked, leave only externalMonitorOne on (OpenSky needs a single display).
+  # Usage: hypr-single-monitor toggle|active|undocked
+  singleMonitor = pkgs.writeShellScript "hypr-single-monitor" ''
+    export PATH="${pkgs.hyprland}/bin:${pkgs.jq}/bin:$PATH"
+    flag="$XDG_RUNTIME_DIR/hypr-single-monitor"
+    main=${lib.escapeShellArg (lib.removePrefix "desc:" externalMonitorOne)}
+
+    main_on() { hyprctl monitors -j | jq -e --arg d "$main" 'any(.[]; .description == $d)' >/dev/null; }
+    # The flag alone can be stale: a config reload turns every monitor back on.
+    active() { [ -e "$flag" ] && main_on && hyprctl monitors -j | jq -e 'length == 1' >/dev/null; }
+    # The watcher turns the laptop panel back on after undocking.
+    watcher_running() { kill -0 "$(cat "$XDG_RUNTIME_DIR/hypr-monitor-watcher.pid" 2>/dev/null)" 2>/dev/null; }
+
+    restore() {
+      rm -f "$flag"
+      # Leave the panel off while the lid is closed; opening it turns it on.
+      grep -qs closed /proc/acpi/button/lid/*/state \
+        || hyprctl eval ${lib.escapeShellArg "hl.monitor(${toLua (laptopMonitor // {disabled = false;})})"}
+      hyprctl eval ${lib.escapeShellArg "hl.monitor(${toLua (portraitMonitor // {disabled = false;})})"}
+    }
+
+    case "$1" in
+      active) active ;;
+      undocked) if [ -e "$flag" ] && ! main_on; then restore; fi ;;
+      toggle)
+        if active; then
+          restore
+        elif ! main_on; then
+          exit 0 # Not docked: keep the laptop panel.
+        elif ! watcher_running; then
+          ${pkgs.libnotify}/bin/notify-send "Single monitor" "Monitor watcher is not running; log out and back in."
+        else
+          touch "$flag"
+          hyprctl eval ${lib.escapeShellArg "hl.monitor(${toLua {
+      output = "eDP-1";
+      disabled = true;
+    }})"}
+          hyprctl eval ${lib.escapeShellArg "hl.monitor(${toLua {
+      output = externalMonitorTwo;
+      disabled = true;
+    }})"}
+        fi
+        ;;
+    esac
+  '';
 
   workspaceRouter = pkgs.callPackage ./workspace-router.nix {
-    inherit externalMonitorOne externalMonitorTwo layout workspaceRules countExternals;
+    inherit externalMonitorOne externalMonitorTwo layout workspaceRules countExternals singleMonitor;
   };
   routerBin = "${workspaceRouter}/bin/hypr-workspace-router";
 
@@ -127,11 +180,12 @@
 
   # Re-run the workspace router whenever a monitor is plugged or unplugged.
   monitorWatcher = pkgs.writeShellScript "hypr-monitor-watcher" ''
+    echo $$ > "$XDG_RUNTIME_DIR/hypr-monitor-watcher.pid"
     sock="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
     ${pkgs.socat}/bin/socat -U - UNIX-CONNECT:"$sock" | while IFS= read -r line; do
       case "$line" in
         "monitoraddedv2>>"*) ${routerBin} & ${redpmsIfIdle} & ;;
-        "monitorremovedv2>>"*) ${routerBin} & ;;
+        "monitorremovedv2>>"*) ${singleMonitor} undocked & ${routerBin} & ;;
       esac
     done
   '';
@@ -152,6 +206,7 @@
         fi
         ;;
       open)
+        ${singleMonitor} active && exit 0
         hyprctl eval ${lib.escapeShellArg "hl.monitor(${toLua (laptopMonitor // {disabled = false;})})"}
         ${routerBin}
         ;;
@@ -231,13 +286,7 @@ in {
           position = "2256x560";
           scale = "1";
         }
-        {
-          output = externalMonitorTwo;
-          mode = "2560x1440";
-          position = "4816x0";
-          scale = "1";
-          transform = 3;
-        }
+        portraitMonitor
         {
           output = "";
           mode = "preferred";
@@ -345,6 +394,7 @@ in {
           (bind "${mod} + SHIFT + V" (exec "${noctalia} msg panel-toggle clipboard"))
           (bind "${mod} + F" ''hl.dsp.window.fullscreen({ mode = "fullscreen" })'')
           (bind "${mod} + SHIFT + F" ''hl.dsp.window.fullscreen({ mode = "maximized" })'')
+          (bind "${mod} + CTRL + M" (exec "${singleMonitor} toggle"))
           (bind "${mod} + B" (exec "oor-bw-pw"))
           (bind "${mod} + P" (exec "hyprshot -m region -z"))
           (bind "${mod} + CTRL + left" ''hl.dsp.focus({ monitor = "l" })'')

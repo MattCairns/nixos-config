@@ -8,6 +8,7 @@
   # hl.workspace_rule tables (Hyprland Lua config).
   workspaceRules,
   countExternals,
+  singleMonitor,
 }: let
   toLua = lib.generators.toLua {multiline = false;};
   migrateAll = profile:
@@ -30,6 +31,9 @@ in
 
     # Monitor events arrive in bursts; let Hyprland settle before reading state.
     sleep 2
+
+    # Single-monitor mode is still docked; leave windows and workspaces alone.
+    ${singleMonitor} active && exit 0
 
     # Docked means both external monitors are connected.
     externals="$(${countExternals} 2>/dev/null || printf '0')"
