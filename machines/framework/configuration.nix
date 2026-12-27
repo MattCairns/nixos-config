@@ -191,6 +191,7 @@ in {
     pkgs.fw-ectool
     pkgs.brightnessctl
     pkgs.ddcutil
+    pkgs.deploy-rs
   ];
 
   # DDC/CI control of the external monitor (ASUS PA278CV), e.g. switching its
