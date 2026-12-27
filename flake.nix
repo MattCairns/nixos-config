@@ -41,10 +41,19 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     # Not following our nixpkgs: its Python overrides (pinned wheels) target its own nixos-26.05.
     hyprwhspr.url = "github:goodroot/hyprwhspr";
+    deploy-rs = {
+      url = "github:serokell/deploy-rs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = inputs @ {nixpkgs, ...}: let
+  outputs = inputs @ {
+    self,
+    nixpkgs,
+    ...
+  }: let
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
+    user = "matthew";
   in {
     # `nix run .#install-desktop` (or plain `nix run`) runs the desktop installer.
     packages.x86_64-linux = rec {
@@ -54,8 +63,17 @@
     };
 
     nixosConfigurations = import ./machines {
-      inherit inputs;
-      user = "matthew";
+      inherit inputs user;
+    };
+
+    deploy.nodes.desktop = {
+      hostname = "sun";
+      sshUser = user;
+      user = "root";
+      interactiveSudo = true;
+      autoRollback = true;
+      magicRollback = true;
+      profiles.system.path = inputs.deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.desktop;
     };
 
     formatter.x86_64-linux = pkgs.alejandra;
