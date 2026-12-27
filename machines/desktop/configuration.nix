@@ -92,7 +92,12 @@ in {
     enable = true;
     inherit user;
   };
-  boot.kernelParams = ["video=HDMI-A-1:1920x1080@60e"];
+  boot.kernelParams = [
+    "video=HDMI-A-1:1920x1080@60e"
+    # Prevent 1st-gen Ryzen 7 1700 C6 idle freezes.
+    "processor.max_cstate=1"
+    "rcu_nocbs=0-15"
+  ];
   services.sunshine = {
     enable = true;
     autoStart = true;
@@ -146,8 +151,10 @@ in {
 
   # The dongle starts as a fake driver disk (a69c:5725); ejecting it switches it
   # to Wi-Fi mode (a69c:8d80). eject reports failure even when this works.
+  # Disable USB autosuspend for the AIC 8800D80 Wi-Fi dongle (2604:0020).
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*", ATTRS{idVendor}=="a69c", ATTRS{idProduct}=="5725", RUN+="${pkgs.util-linux}/bin/eject /dev/%k"
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="2604", ATTR{idProduct}=="0020", ATTR{power/control}="on"
   '';
 
   # Windows lives on its own ESP on the SanDisk SATA SSD (sda1), which systemd-boot
