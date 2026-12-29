@@ -91,6 +91,37 @@ in {
         port = 11440;
         direction = "-L";
       };
+
+      # Start-limit-hit forwards stay failed until the failure count is
+      # reset; revive only the failed ones so healthy forwards are untouched.
+      pi-sun-retry = {
+        Unit = {
+          Description = "Retry failed pi-*-sun SSH forwards";
+          Wants = ["network-online.target"];
+          After = ["network-online.target"];
+        };
+        Service = {
+          Type = "oneshot";
+          script = ''
+            for unit in pi-ninfer-sun.service pi-ollama-sun.service pi-strata-sun.service; do
+              if ${pkgs.systemd}/bin/systemctl --user is-failed --quiet "$unit"; then
+                ${pkgs.systemd}/bin/systemctl --user reset-failed "$unit"
+                ${pkgs.systemd}/bin/systemctl --user start --no-block "$unit" || true
+              fi
+            done
+          '';
+        };
+      };
+    };
+
+    systemd.user.timers.pi-sun-retry = {
+      Unit.Description = "Retry failed pi-*-sun SSH forwards";
+      Timer = {
+        OnBootSec = "10min";
+        OnUnitActiveSec = "10min";
+        Persistent = true;
+      };
+      Install.WantedBy = ["timers.target"];
     };
 
     # Keyboard backlight off after a minute idle (added to the shared listeners).
