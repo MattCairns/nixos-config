@@ -133,6 +133,7 @@ in {
           };
           volumes = ["plane-logs:/app/logs"];
           ports = ["127.0.0.1:80:80" "${lanIP}:80:80"];
+          extraOptions = ["--stop-timeout=30"];
         };
     };
   };
